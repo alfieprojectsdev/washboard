@@ -88,7 +88,9 @@ await owner.getByPlaceholder('e.g. Rico, weekend shift').fill('Rico, weekday shi
 await owner.getByRole('button', { name: 'Create invite link' }).click();
 const inviteInput = owner.locator('input[value*="/signup#invite="]');
 await inviteInput.waitFor();
-const inviteUrl = await inviteInput.inputValue();
+// Same path and #invite= fragment, opened on BASE (the link may show NEXT_PUBLIC_APP_URL's domain).
+const inviteShown = new URL(await inviteInput.inputValue());
+const inviteUrl = BASE + inviteShown.pathname + inviteShown.hash;
 await shot(owner, '03-staff-invite', { fullPage: true });
 
 // 4. Rico joins from the invite on his phone.
@@ -115,9 +117,10 @@ await desk.waitForURL('**/dashboard');
 await desk.goto(`${BASE}/dashboard/magic-links`);
 await desk.getByPlaceholder('John Doe').fill('Juan Dela Cruz');
 await desk.getByPlaceholder('m.me/johndoe or fb.com/johndoe').fill('m.me/juan.delacruz');
-await desk.getByRole('button', { name: '🔗 Generate Magic Link' }).click();
-await desk.getByText('Magic Link Generated!').waitFor();
-const juanUrl = (await desk.locator('code, pre, p, div').filter({ hasText: /\/book\/MAIN\// }).last().innerText()).match(/https?:\/\/\S+\/book\/MAIN\/[A-Za-z0-9_-]{128}/)[0];
+await desk.getByRole('button', { name: 'Make link and QR code' }).click();
+await desk.getByText(/^Link ready/).waitFor();
+// The link shows NEXT_PUBLIC_APP_URL's domain when that's set; Juan opens the same path on BASE.
+const juanUrl = BASE + new URL((await desk.locator('code').filter({ hasText: /\/book\/MAIN\// }).last().innerText()).match(/https?:\/\/\S+\/book\/MAIN\/[A-Za-z0-9_-]{128}/)[0]).pathname;
 await shot(desk, '05-magic-link', { fullPage: true });
 
 // Two more customers, made through the API (not pictured).

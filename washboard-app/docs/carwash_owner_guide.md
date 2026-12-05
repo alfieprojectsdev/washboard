@@ -161,11 +161,13 @@ any browser.
 1. Click **New customer link** on the dashboard (or **Booking links** in the
    top navigation)
 2. *Optional:* Enter customer name and Messenger handle
-3. Click **"🔗 Generate Magic Link"**
-4. **Show QR Code** to customer to scan with their phone
-5. *OR* Click **"📋 Copy"** and send link via Messenger
+3. Click **Make link and QR code**
+4. Turn the screen to the customer so they can scan the QR code with their
+   phone camera
+5. *Or* click **Copy link** and send it to them on Messenger
+6. Click **Done** when they've scanned it
 
-![A generated booking link with its QR code and Copy button](images/guide/05-magic-link.png)
+![A new booking link with its QR code and Copy link button](images/guide/05-magic-link.png)
 
 
 **What happens next:**

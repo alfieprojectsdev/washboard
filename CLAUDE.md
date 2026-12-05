@@ -59,7 +59,8 @@ DATABASE_URL=... npm run db:migrate -- --status
 # Read-only feedback viewer on http://127.0.0.1:3200 (local only, never deployed)
 DATABASE_URL=... npm run feedback
 
-# Rebuild the onboarding videos (local DB only, WIPES it; needs ffmpeg and next dev)
+# Rebuild the onboarding videos (local DB only, WIPES it; needs ffmpeg and a local
+# production build: see the header of scripts/demo-video.mjs)
 DATABASE_URL=... npm run demo   # then copy out/demo/*.mp4|jpg to docs/videos/
 ```
 

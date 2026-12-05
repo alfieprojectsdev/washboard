@@ -7,15 +7,19 @@
  *   npm run demo -- --cut=full|phone
  *
  * Output (out/ is git-ignored):
- *   out/demo/washboard-demo.mp4        1920x1080, about 75 s: counter PC left, phone right
+ *   out/demo/washboard-demo.mp4        1920x1080, about 65 s: counter PC left, phone right
  *   out/demo/washboard-how-to-book.mp4 1080x1920, about 30 s: the phone only, for customers
  *   plus a poster .jpg for each
  *
  * Wording and timing live in scripts/demo/storyboard.json.
  *
  * Needs the same local setup as scripts/capture-guide-screenshots.mjs (a local
- * Postgres and `next dev` on BASE_URL, default http://localhost:3000), ffmpeg
- * on PATH, and Edge (PW_CHANNEL=chrome for Chrome).
+ * Postgres and the app on BASE_URL, default http://localhost:3000), ffmpeg on
+ * PATH, and Edge (PW_CHANNEL=chrome for Chrome). Record against a production
+ * build (`next build`, then `next start`) with
+ * NEXT_PUBLIC_APP_URL=https://washboard.ithinkandicode.space set for both, so
+ * the link and QR code on screen show the real domain; the phone still opens
+ * each link on BASE_URL.
  *
  * ⚠ It EMPTIES the database's users, bookings, links, sessions and feedback
  * first, so it refuses any DATABASE_URL host but localhost / 127.0.0.1.
@@ -211,10 +215,11 @@ await desk.getByPlaceholder('John Doe').waitFor();
 await wait(beat);
 await desk.getByPlaceholder('John Doe').pressSequentially(c.name, { delay: typeDelayMs });
 await desk.getByPlaceholder('m.me/johndoe or fb.com/johndoe').pressSequentially(c.messenger, { delay: typeDelayMs / 2 });
-await desk.getByRole('button', { name: /Generate Magic Link/ }).click();
-await desk.getByText('Magic Link Generated!').waitFor();
+await desk.getByRole('button', { name: 'Make link and QR code' }).click();
+await desk.getByText(/^Link ready/).waitFor();
 const linkText = await desk.locator('body').innerText();
-const customerUrl = linkText.match(/https?:\/\/\S+\/book\/MAIN\/[A-Za-z0-9_-]{128}/)[0];
+// The link shows NEXT_PUBLIC_APP_URL's domain when that's set; the phone opens the same path on BASE.
+const customerUrl = BASE + new URL(linkText.match(/https?:\/\/\S+\/book\/MAIN\/[A-Za-z0-9_-]{128}/)[0]).pathname;
 const qr = desk.locator('img[alt*="QR" i]').first();
 if (await qr.count()) await qr.scrollIntoViewIfNeeded();
 await wait(hold);
