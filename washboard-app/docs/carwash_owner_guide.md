@@ -140,7 +140,7 @@ Washboard can sit on the desktop or home screen like an app, with its own
 icon and no browser address bar. Log in first, then:
 
 - **Chrome or Edge (PC, Android):** click the install icon at the right of the
-  address bar (or menu → **Install Washboard**). On Android: menu → **Add to
+  address bar (or menu → **Install Washboard counter**). On Android: menu → **Add to
   Home screen**
 - **iPhone or iPad (Safari):** Share → **Add to Home Screen**
 
