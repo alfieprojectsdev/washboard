@@ -131,35 +131,37 @@ for (const [name, handle] of [['Ana Lim', ''], ['Carlo Mendoza', 'fb.com/carlo.m
 const juanCtx = await phone();
 const juan = await juanCtx.newPage();
 await juan.goto(juanUrl);
-await juan.getByPlaceholder('ABC-1234').fill('NBC 1234');
+await juan.getByPlaceholder('ABC 1234').fill('NBC 1234');
 await juan.getByPlaceholder('Toyota').fill('Toyota');
-await juan.getByPlaceholder('Camry').fill('Vios');
+await juan.getByPlaceholder('Vios').fill('Vios');
+await juan.getByPlaceholder('m.me/yourname').fill('m.me/juan.delacruz');
 await shot(juan, '06-booking-form', { fullPage: true });
-await juan.getByRole('button', { name: 'Submit Booking' }).click();
+await juan.getByRole('button', { name: 'Join the queue' }).click();
 await juan.waitForURL('**/book/success**').catch(async (e) => { console.log('BODY:', (await juan.locator('body').innerText()).slice(0, 600)); throw e; });
 
 for (const [token, plate, make, model] of [[more[0], 'DAE 5821', 'Honda', 'City'], [more[1], 'ZTX 904', 'Mitsubishi', 'Mirage']]) {
   await desk.request.post(`${BASE}/api/bookings/submit`, { data: { token, plate, vehicleMake: make, vehicleModel: model } });
 }
-await juan.getByText("You're in the Queue").waitFor({ timeout: 20000 });
+await juan.getByText('Your place in the queue').waitFor({ timeout: 20000 });
 await shot(juan, '07-queue-status', { fullPage: true });
 
 // 8-10. The queue, cancelling with a reason, closing the shop.
 await desk.goto(`${BASE}/dashboard`);
 await desk.getByText('NBC 1234').waitFor();
 await shot(desk, '08-dashboard-queue');
-const carloRow = desk.locator('tbody tr').filter({ hasText: 'ZTX 904' });
-await carloRow.getByRole('button', { name: 'Cancel' }).click();
-await desk.locator('tbody select').selectOption('Customer no-show');
+const carloRow = desk.locator('li').filter({ hasText: 'ZTX 904' });
+await carloRow.getByRole('button', { name: 'More' }).click();
+await carloRow.getByRole('menuitem', { name: 'Cancel booking…' }).click();
+await carloRow.getByRole('button', { name: 'Customer no-show' }).click();
 await shot(desk, '09-cancel-reason');
-await desk.locator('tbody tr').filter({ has: desk.locator('select') }).getByRole('button', { name: 'Cancel' }).click();
-await desk.getByRole('button', { name: 'Close Shop' }).click();
+await carloRow.getByRole('button', { name: 'Keep it' }).click();
+await desk.getByRole('button', { name: 'Close shop…' }).click();
 await desk.getByLabel('Closed early').check();
 await shot(desk, '10-close-shop');
-await desk.locator('div.fixed').getByRole('button', { name: 'Cancel' }).click();
+await desk.getByRole('dialog').getByRole('button', { name: 'Keep open' }).click();
 // Start Juan's car, so the in-service tab has something in it.
-await desk.locator('tbody tr').filter({ hasText: 'NBC 1234' }).getByRole('button', { name: 'Start' }).click();
-await desk.getByRole('button', { name: /In service/ }).click();
+await desk.locator('li').filter({ hasText: 'NBC 1234' }).getByRole('button', { name: 'Start washing' }).click();
+await desk.getByRole('tab', { name: /In service/ }).click();
 await desk.getByText('NBC 1234').waitFor();
 await shot(desk, '11-in-service');
 
@@ -181,7 +183,7 @@ await juan.waitForTimeout(1500);
 // 15. A used link, as the customer sees it.
 const reuse = await juanCtx.newPage();
 await reuse.goto(juanUrl);
-await reuse.getByText('Invalid Link').waitFor();
+await reuse.getByText('This link has already been used').waitFor();
 await shot(reuse, '15-link-used');
 
 // 16. Privacy notice.

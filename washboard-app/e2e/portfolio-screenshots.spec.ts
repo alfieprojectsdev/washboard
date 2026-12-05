@@ -137,9 +137,9 @@ test.describe('Portfolio Screenshots - Washboard Production', () => {
     await page.waitForLoadState('networkidle');
 
     // Fill in the booking form
-    await page.fill('input[placeholder="ABC-1234"]', 'XYZ9876');
+    await page.fill('input[placeholder="ABC 1234"]', 'XYZ9876');
     await page.fill('input[placeholder="Toyota"]', 'Honda');
-    await page.fill('input[placeholder="Camry"]', 'Civic');
+    await page.fill('input[placeholder="Vios"]', 'Civic');
 
     // Scroll to form bottom
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

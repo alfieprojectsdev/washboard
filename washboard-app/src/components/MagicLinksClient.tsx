@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import StaffHeader from './StaffHeader';
 import MagicLinkGenerator from './MagicLinkGenerator';
 import MagicLinksTable from './MagicLinksTable';
 
@@ -41,8 +41,7 @@ interface MagicLinksClientProps {
   branch: Branch;
 }
 
-export default function MagicLinksClient({ user, branch }: MagicLinksClientProps) {
-  const router = useRouter();
+export default function MagicLinksClient({ user, branch }: MagicLinksClientProps) {
   const [magicLinks, setMagicLinks] = useState<MagicLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,18 +89,10 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
 
   // Handle new link generated
   const handleLinkGenerated = () => {
-    // Refresh the list to show the new link
-    fetchMagicLinks();
-  };
-
-  // Logout
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-    }
+    // Show the new link straight away: switch to Active (where it lands)
+    // rather than waiting for the 30 s refresh.
+    setStatusFilter('active');
+    fetchMagicLinks('active');
   };
 
   if (loading) {
@@ -116,42 +107,14 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                🔗 Magic Links
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                {branch.branchName} • {user.name}
-              </p>
-            </div>
-
-            <div className="flex gap-4">
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="px-4 py-2 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md transition"
-              >
-                ← Back to Dashboard
-              </button>
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md transition"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-canvas">
+      <StaffHeader branchName={branch.branchName} userName={user.name} role={user.role} current="links" />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6">
+        <h1 className="mb-4 font-display text-2xl font-bold text-ink">Booking links</h1>
         {/* Generator Section */}
-        <div className="mb-8">
+        <div id="new" className="mb-8 scroll-mt-4">
           <MagicLinkGenerator
             branchCode={branch.branchCode}
             onLinkGenerated={handleLinkGenerated}

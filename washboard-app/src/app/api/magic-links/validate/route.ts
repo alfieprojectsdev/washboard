@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
 import { validateMagicLink } from '@/lib/magic-links/utils';
 
 /**
@@ -38,7 +39,11 @@ import { validateMagicLink } from '@/lib/magic-links/utils';
  *       "branchCode": string,
  *       "customerName"?: string,
  *       "customerMessenger"?: string
- *     }
+ *     },
+ *     "branchName": string,
+ *     "expiresAt": string,
+ *     "shop": { "isOpen": boolean, "reason": string | null, "since": string | null },
+ *     "queue": { "ahead": number, "waitMinutes": number }  // cars queued or in service
  *   }
  * }
  *
@@ -108,7 +113,49 @@ export async function POST(request: NextRequest) {
     // NOT_FOUND on errors to fail closed
     const result = await validateMagicLink(token);
 
-    // 4. Return response
+    // 4. For a valid link, also say whether the shop is open and how long the
+    // queue is, so the page can show "closed" before the customer fills the
+    // form, and a wait estimate when it's open. Only the link holder sees it.
+    if (result.valid && result.link) {
+      const extra = await db.query(
+        `SELECT br.branch_name, br.avg_service_minutes, ml.expires_at,
+                ss.is_open, ss.reason, ss.updated_at,
+                (SELECT COUNT(*) FROM bookings b
+                  WHERE b.branch_code = br.branch_code
+                    AND b.status IN ('queued', 'in_service'))::int AS active
+           FROM customer_magic_links ml
+           JOIN branches br ON br.branch_code = ml.branch_code
+           LEFT JOIN shop_status ss ON ss.branch_code = br.branch_code
+          WHERE ml.id = $1`,
+        [result.link.id]
+      );
+      const row = extra.rows[0];
+      if (row) {
+        return NextResponse.json(
+          {
+            success: true,
+            data: {
+              ...result,
+              branchName: row.branch_name,
+              expiresAt: row.expires_at,
+              shop: {
+                // No shop_status row means bookings are refused (SHOP_UNAVAILABLE).
+                isOpen: row.is_open === true,
+                reason: row.is_open === null ? null : row.reason,
+                since: row.updated_at,
+              },
+              queue: {
+                ahead: row.active,
+                waitMinutes: row.active * (row.avg_service_minutes ?? 20),
+              },
+            },
+          },
+          { status: 200, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+    }
+
+    // 5. Return response
     // Security: Always return 200 for validation results (both valid and invalid)
     // This prevents timing attacks that could differentiate between:
     // - "token doesn't exist" vs "token expired"

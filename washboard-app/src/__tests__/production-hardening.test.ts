@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import db from '@/lib/db';
 import { POST as signup } from '@/app/api/auth/signup/route';
 import { POST as submitBooking } from '@/app/api/bookings/submit/route';
 import { PATCH as updateBooking } from '@/app/api/bookings/[id]/route';
+import { GET as listBookings } from '@/app/api/bookings/route';
 import { POST as generateLink } from '@/app/api/magic-links/generate/route';
 import { POST as sendFeedback } from '@/app/api/feedback/route';
 import { createSession, SESSION_COOKIE_NAME } from '@/lib/auth/session';
@@ -275,5 +276,22 @@ describe('rate limit retention', () => {
     await applyRateLimit(json('http://localhost/api/auth/login', {}, { ip: '198.51.100.31' }), loginLimiter, 'login');
     const rows = await db.query(`SELECT identifier FROM rate_limits WHERE identifier = 'signup:198.51.100.30'`);
     expect(rows.rows).toHaveLength(0);
+  });
+});
+
+describe('database outage', () => {
+  it('answers 500, not 401, so the dashboard does not log staff out', async () => {
+    // getSession used to swallow database errors and report "no session".
+    const spy = vi.spyOn(db, 'query').mockRejectedValueOnce(new Error('connection refused'));
+    try {
+      const response = await listBookings(
+        new NextRequest('http://localhost/api/bookings?status=queued', {
+          headers: { cookie: `${SESSION_COOKIE_NAME}=${sessionId}` },
+        })
+      );
+      expect(response.status).toBe(500);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -16,7 +16,8 @@ import db from '@/lib/db';
  * never incremented its counter, re-querying the database until the function
  * timed out.
  *
- * 200 { status, position, inService, estimatedWaitMinutes?, completed?, cancelled? }
+ * 200 { status, position, inService, estimatedWaitMinutes?, completed?, cancelled?,
+ *       booking: { plate, vehicleMake, vehicleModel, branchName, hasMessenger } }
  * 400 invalid id/token | 404 not found (or token does not match) | 500
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -33,7 +34,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   try {
     const result = await db.query(
-      `SELECT b.status, b.position, b.created_at, br.avg_service_minutes
+      `SELECT b.status, b.position, b.created_at, b.plate, b.vehicle_make, b.vehicle_model,
+              b.customer_messenger IS NOT NULL AS has_messenger,
+              br.avg_service_minutes, br.branch_name
        FROM bookings b
        JOIN branches br ON b.branch_code = br.branch_code
        JOIN customer_magic_links ml ON ml.id = b.magic_link_id
@@ -47,6 +50,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const booking = result.rows[0];
     const headers = { 'Cache-Control': 'no-store' };
+    // The customer's own booking, shown on their status page.
+    const details = {
+      booking: {
+        plate: booking.plate,
+        vehicleMake: booking.vehicle_make,
+        vehicleModel: booking.vehicle_model,
+        branchName: booking.branch_name,
+        hasMessenger: booking.has_messenger,
+      },
+    };
 
     switch (booking.status) {
       case 'queued':
@@ -57,19 +70,23 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             inService: false,
             estimatedWaitMinutes: Math.max(booking.position - 1, 0) * booking.avg_service_minutes,
             queuedAt: booking.created_at,
+            ...details,
           },
           { headers }
         );
       case 'in_service':
         return NextResponse.json(
-          { status: 'in_service', position: null, inService: true, estimatedWaitMinutes: 0 },
+          { status: 'in_service', position: null, inService: true, estimatedWaitMinutes: 0, ...details },
           { headers }
         );
       case 'done':
-        return NextResponse.json({ status: 'done', position: null, inService: false, completed: true }, { headers });
+        return NextResponse.json(
+          { status: 'done', position: null, inService: false, completed: true, ...details },
+          { headers }
+        );
       default:
         return NextResponse.json(
-          { status: 'cancelled', position: null, inService: false, cancelled: true },
+          { status: 'cancelled', position: null, inService: false, cancelled: true, ...details },
           { headers }
         );
     }

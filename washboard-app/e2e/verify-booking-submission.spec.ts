@@ -22,7 +22,7 @@ test.describe('Verify Production Booking Submission Fix', () => {
 
     console.log('\n=== STEP 2: Navigate to magic links ===');
     // Click the Magic Links link in header
-    await page.click('a:has-text("Magic Links")');
+    await page.click('a:has-text("Booking links")');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
 
@@ -52,12 +52,12 @@ test.describe('Verify Production Booking Submission Fix', () => {
 
     console.log('\n=== STEP 4: Fill and submit booking form ===');
     // Fill in all required fields
-    await page.fill('input[placeholder="ABC1234"]', 'TEST999');
+    await page.fill('input[placeholder="ABC 1234"]', 'TEST999');
     await page.fill('input[placeholder="Toyota"]', 'Honda');
     await page.fill('input[placeholder="Vios"]', 'Civic');
 
     // Submit the form
-    await page.click('button[type="submit"]:has-text("Submit Booking")');
+    await page.click('button[type="submit"]:has-text("Join the queue")');
 
     console.log('\n=== STEP 5: Verify successful submission ===');
     // Wait for response

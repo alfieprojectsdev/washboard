@@ -54,12 +54,22 @@ describe('GET /api/bookings/:id/status', () => {
   });
 
   it('returns in_service, done and cancelled states', async () => {
+    // The customer's own car, for the status page. No name or Messenger handle.
+    const booking = {
+      plate: 'ABC123',
+      vehicleMake: 'Toyota',
+      vehicleModel: 'Camry',
+      branchName: 'Main Branch',
+      hasMessenger: false,
+    };
+
     const inService = await createBooking('in_service', 1);
     expect(await (await get(inService.id, inService.token)).json()).toEqual({
       status: 'in_service',
       position: null,
       inService: true,
       estimatedWaitMinutes: 0,
+      booking,
     });
 
     const done = await createBooking('done', 2);
@@ -68,6 +78,7 @@ describe('GET /api/bookings/:id/status', () => {
       position: null,
       inService: false,
       completed: true,
+      booking,
     });
 
     const cancelled = await createBooking('cancelled', 3);
@@ -76,6 +87,7 @@ describe('GET /api/bookings/:id/status', () => {
       position: null,
       inService: false,
       cancelled: true,
+      booking,
     });
   });
 

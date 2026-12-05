@@ -124,6 +124,9 @@ describe('Phase 5: Receptionist Dashboard', () => {
       expect(data.bookings).toHaveLength(1);
       expect(data.bookings[0].status).toBe('queued');
       expect(data.bookings[0].plate).toBe('ABC-123');
+      // Every tab's count comes back, not only the filtered one's.
+      expect(data.counts.queued).toBe(1);
+      expect(Object.values(data.counts as Record<string, number>).reduce((a, n) => a + n, 0)).toBe(3);
     });
 
     it('should calculate estimated wait times for queued bookings', async () => {
