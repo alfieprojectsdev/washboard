@@ -235,6 +235,13 @@ describe('feedback', () => {
     expect(rows.rows).toHaveLength(0);
   });
 
+  it('deletes feedback older than 180 days when new feedback arrives', async () => {
+    await db.query(`INSERT INTO feedback (message, created_at) VALUES ('old', NOW() - INTERVAL '181 days'), ('recent', NOW() - INTERVAL '179 days')`);
+    expect((await sendFeedback(json('http://localhost/api/feedback', { message: 'new' }))).status).toBe(201);
+    const rows = await db.query(`SELECT message FROM feedback ORDER BY id`);
+    expect(rows.rows.map((r: { message: string }) => r.message)).toEqual(['recent', 'new']);
+  });
+
   it('rate-limits a single IP to 5 messages an hour', async () => {
     for (let i = 0; i < 5; i++) {
       expect((await sendFeedback(json('http://localhost/api/feedback', { message: `m${i}` }, { ip: '198.51.100.9' }))).status).toBe(201);

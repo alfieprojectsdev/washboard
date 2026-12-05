@@ -12,6 +12,7 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "db:migrate": "node scripts/migrate.mjs",
+    "feedback": "node scripts/feedback-dashboard.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

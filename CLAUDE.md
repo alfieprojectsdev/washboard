@@ -55,7 +55,13 @@ DATABASE_URL=... npm run db:migrate
 
 # List applied/pending without changing anything
 DATABASE_URL=... npm run db:migrate -- --status
+
+# Read-only feedback viewer on http://127.0.0.1:3200 (local only, never deployed)
+DATABASE_URL=... npm run feedback
 ```
+
+`/privacy` (`src/app/privacy/page.tsx`) states what is stored and for how long.
+Update it in the same change whenever that changes.
 
 ### Building for Production
 ```bash

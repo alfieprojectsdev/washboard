@@ -258,7 +258,10 @@ export default function BookingForm({ token, initialData, onSuccess }: BookingFo
       </button>
 
       <p className="text-xs text-gray-700 text-center">
-        * Required fields
+        * Required fields ·{' '}
+        <a href="/privacy" className="underline">
+          Privacy
+        </a>
       </p>
     </form>
   );
