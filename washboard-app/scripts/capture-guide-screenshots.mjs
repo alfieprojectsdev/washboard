@@ -22,7 +22,14 @@ import { chromium } from 'playwright';
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATABASE_URL = process.env.DATABASE_URL;
-if (!DATABASE_URL || !['localhost', '127.0.0.1'].includes(new URL(DATABASE_URL).hostname)) {
+const dbHost = (() => {
+  try {
+    return new URL(DATABASE_URL).hostname;
+  } catch {
+    return null;
+  }
+})();
+if (!DATABASE_URL || !['localhost', '127.0.0.1'].includes(dbHost)) {
   console.error('DATABASE_URL must point at a local database (localhost or 127.0.0.1); this script wipes it.');
   process.exit(1);
 }
@@ -185,7 +192,10 @@ await shot(reuse, '16-privacy');
 const viewer = spawn(process.execPath, [path.join(APP, 'scripts', 'feedback-dashboard.mjs')], {
   env: { ...process.env, PORT: '3200' },
 });
-await new Promise((resolve) => viewer.stdout.on('data', (d) => String(d).includes('feedback: http') && resolve()));
+await new Promise((resolve, reject) => {
+  viewer.stdout.on('data', (d) => String(d).includes('feedback: http') && resolve());
+  viewer.on('exit', (code) => reject(new Error(`feedback viewer exited (${code}); is port 3200 free?`)));
+});
 const v = await (await desktop()).newPage();
 await v.goto('http://127.0.0.1:3200/');
 await shot(v, '17-feedback-viewer');
