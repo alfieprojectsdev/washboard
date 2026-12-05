@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Maskable variant: full-bleed background, drop inside the 80% safe zone (Android crops it to any shape). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d74dc"/>
+      <stop offset="1" stop-color="#0a4a9c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -250)">
+    <path d="M256 84C318 166 376 226 376 302a120 120 0 0 1-240 0c0-76 58-136 120-218z" fill="#fff"/>
+    <path d="M196 312a62 62 0 0 0 50 56" fill="none" stroke="#0b5cc2" stroke-width="20" stroke-linecap="round" opacity=".3"/>
+  </g>
+</svg>

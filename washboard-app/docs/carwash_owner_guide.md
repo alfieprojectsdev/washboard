@@ -134,6 +134,19 @@ logged in, the last queue stays on screen, and it retries every 10 seconds.
 
 ## Daily Operations
 
+### Put Washboard on the counter PC or tablet as an app
+
+Washboard can sit on the desktop or home screen like an app, with its own
+icon and no browser address bar. Log in first, then:
+
+- **Chrome or Edge (PC, Android):** click the install icon at the right of the
+  address bar (or menu → **Install Washboard counter**). On Android: menu → **Add to
+  Home screen**
+- **iPhone or iPad (Safari):** Share → **Add to Home Screen**
+
+It opens straight on the queue. Customers don't need this; their links work in
+any browser.
+
 ### Opening for the Day
 
 1. **Login** to your dashboard
