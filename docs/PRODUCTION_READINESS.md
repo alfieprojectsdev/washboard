@@ -54,6 +54,9 @@ It isn't part of the deployed app, because a row can hold a contact someone
 left for a reply and the page has no login. It only runs SELECTs, listens on
 127.0.0.1, and refuses requests with any other Host header.
 
+![The local feedback viewer](../washboard-app/docs/images/guide/17-feedback-viewer.png)
+
+
 Hosted form services were considered and not used:
 
 | Option | Free tier (checked 2026-09-28) | Why not |
