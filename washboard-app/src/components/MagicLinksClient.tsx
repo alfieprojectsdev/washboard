@@ -77,7 +77,6 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
   // Initial load
   useEffect(() => {
     const loadData = async () => {
-      setLoading(false);
       await fetchMagicLinks();
       setLoading(false);
     };
