@@ -31,7 +31,7 @@ test.describe('Verify Production Booking Submission Fix', () => {
     await page.fill('input[placeholder="m.me/customer or Facebook link"]', 'm.me/testportfolio');
 
     // Click generate button
-    await page.click('button:has-text("Generate Magic Link")');
+    await page.click('button:has-text("Make link and QR code")');
 
     // Wait for success message or link to appear
     await page.waitForTimeout(2000);
