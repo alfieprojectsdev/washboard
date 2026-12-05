@@ -15,6 +15,8 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Washboard",
   description: "Car wash queue management system",
+  // iOS "Add to Home Screen" opens the dashboard without Safari's address bar.
+  appleWebApp: { capable: true, title: "Washboard", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
