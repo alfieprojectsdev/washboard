@@ -268,3 +268,12 @@ describe('rate limits', () => {
 async function loginLimited(ip: string) {
   await applyRateLimit(json('http://localhost/api/auth/login', {}, { ip }), loginLimiter, 'login');
 }
+
+describe('rate limit retention', () => {
+  it('drops any endpoint\'s counts once they are older than the longest window (1 hour)', async () => {
+    await db.query(`INSERT INTO rate_limits (endpoint, identifier, count, window_start) VALUES ('signup', 'signup:198.51.100.30', 1, NOW() - INTERVAL '61 minutes')`);
+    await applyRateLimit(json('http://localhost/api/auth/login', {}, { ip: '198.51.100.31' }), loginLimiter, 'login');
+    const rows = await db.query(`SELECT identifier FROM rate_limits WHERE identifier = 'signup:198.51.100.30'`);
+    expect(rows.rows).toHaveLength(0);
+  });
+});

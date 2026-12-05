@@ -75,8 +75,9 @@ export default function Privacy() {
           <li>
             To stop people guessing passwords or flooding forms, Washboard
             counts attempts from each IP address for the length of the limit (15
-            minutes to an hour). Those counts are deleted after the limit runs
-            out.
+            minutes to an hour). Those counts, with the IP address, are deleted
+            within an hour of the last attempt, the next time anyone uses a
+            limited form.
           </li>
           <li>
             If you send feedback, Washboard stores your message, the contact you
