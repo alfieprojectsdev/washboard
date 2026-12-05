@@ -2,6 +2,12 @@
 
 **Welcome to Washboard!** This guide will help you understand and use your new digital queue management system.
 
+**Watch first (about a minute):** [the whole day in 69 seconds](videos/washboard-demo.mp4),
+with the counter PC and a customer's phone side by side. For customers there's a
+29-second [how to book](videos/washboard-how-to-book.mp4) you can send or show.
+
+[![The demo video: the counter dashboard next to a customer's phone](videos/washboard-demo-poster.jpg)](videos/washboard-demo.mp4)
+
 ---
 
 ## 📖 Table of Contents

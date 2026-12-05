@@ -1,0 +1,48 @@
+{
+  "$comment": "Wording and timing for scripts/demo-video.mjs. Caption 'from'/'to' are marks the recording sets as it goes (see the flow in the script). Step titles follow docs/carwash_owner_guide.md.",
+
+  "outputDir": "out/demo",
+  "fps": 30,
+
+  "people": {
+    "customer": { "name": "Juan Dela Cruz", "messenger": "m.me/juan.delacruz", "plate": "NBC 1234", "make": "Toyota", "model": "Vios" },
+    "inService": { "name": "Ana Lim", "plate": "DAE 5821", "make": "Honda", "model": "City" },
+    "noShow": { "name": "Carlo Mendoza", "plate": "ZTX 904", "make": "Mitsubishi", "model": "Mirage", "messenger": "fb.com/carlo.mendoza" }
+  },
+  "closeReason": "Water supply issue",
+
+  "pacing": { "typeDelayMs": 80, "beat": 1200, "hold": 3000, "longHold": 4500 },
+
+  "cards": {
+    "title": { "seconds": 3.2, "title": "Washboard", "subtitle": "A car wash queue your customers can watch from their phone" },
+    "titlePhone": { "seconds": 2.6, "title": "How to book", "subtitle": "Scan, type your plate, and watch your place in the queue" },
+    "end": { "seconds": 3.4, "title": "That's the whole day", "subtitle": "The owner guide has every step, with screenshots", "footnote": "washboard.ithinkandicode.space" }
+  },
+
+  "full": {
+    "$comment": "Side by side, 16:9: the counter PC on the left, the customer's phone on the right.",
+    "width": 1920,
+    "height": 1080,
+    "captions": [
+      { "from": "start", "to": "book", "step": "1", "title": "Make a booking link", "sub": "New customer link, then show the QR code" },
+      { "from": "book", "to": "booked", "step": "2", "title": "The customer scans it and books", "sub": "Plate, make and model. Messenger link if they want a message" },
+      { "from": "booked", "to": "message", "step": "3", "title": "Their place updates by itself", "sub": "Finish a car or cancel a no-show; their page follows within 10 seconds" },
+      { "from": "message", "to": "service", "step": "4", "title": "Message a customer who's nearly up", "sub": "Message opens Messenger. Washboard never sends anything by itself" },
+      { "from": "service", "to": "close", "step": "5", "title": "Start washing, then Finish", "sub": "Their page says it's their turn, then that the car is ready" },
+      { "from": "close", "to": "end", "step": "6", "title": "Close the shop", "sub": "New links show your reason, and still work when you reopen" }
+    ]
+  },
+
+  "phone": {
+    "$comment": "Phone only, 9:16, for customers: how to book. Pieces of the phone recording, in order.",
+    "width": 1080,
+    "height": 1920,
+    "segments": [
+      { "from": "book", "to": "booked", "padAfter": 2.0, "title": "Scan the QR code at the counter", "sub": "Type your plate, make and model, then Join the queue" },
+      { "from": "advanced1", "to": "advanced1", "padBefore": 0.6, "padAfter": 2.4, "title": "Watch your place go down", "sub": "No need to reload. Keep the page open or bookmark it" },
+      { "from": "advanced2", "to": "advanced2", "padBefore": 0.6, "padAfter": 2.4, "title": "You're next", "sub": "Staff message you on Messenger if you left a link" },
+      { "from": "turn", "to": "turn", "padBefore": 0.6, "padAfter": 2.4, "title": "Your turn", "sub": "Bring the car to the wash area" },
+      { "from": "done", "to": "done", "padBefore": 0.6, "padAfter": 2.4, "title": "All done", "sub": "Your car is ready" }
+    ]
+  }
+}

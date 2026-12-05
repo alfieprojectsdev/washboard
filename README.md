@@ -99,6 +99,10 @@ Feedback is read with a local viewer, `DATABASE_URL=... npm run feedback`
 (http://127.0.0.1:3200, never deployed). What the app stores, and for how
 long, is on `/privacy`.
 
+The onboarding videos in `washboard-app/docs/videos/` are rebuilt with
+`DATABASE_URL=... npm run demo` against a local copy (it wipes that database;
+wording and timing are in `scripts/demo/storyboard.json`, and it needs ffmpeg).
+
 ## Checks
 
 ```bash
