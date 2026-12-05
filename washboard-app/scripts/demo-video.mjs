@@ -28,7 +28,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcrypt';
@@ -199,6 +199,8 @@ const tab = (name) => desk.getByRole('tab', { name: new RegExp(`^${name}`) });
 
 // ---------- The run ----------
 
+// try/finally: a failed run must not leave the local shop closed.
+try {
 const c = sb.people.customer;
 mark('start');
 await wait(beat);
@@ -297,10 +299,12 @@ await phone.getByText('Closed right now').waitFor();
 await wait(longHold);
 mark('end');
 
-await deskRec.stop();
-await phoneRec.stop();
-await db.query("UPDATE shop_status SET is_open = TRUE, reason = NULL WHERE branch_code = 'MAIN'");
-await db.end();
+} finally {
+  await deskRec.stop();
+  await phoneRec.stop();
+  await db.query("UPDATE shop_status SET is_open = TRUE, reason = NULL WHERE branch_code = 'MAIN'").catch(() => {});
+  await db.end();
+}
 const DURATION = marks.end;
 log(`recorded ${DURATION.toFixed(1)}s: ${deskRec.frames.length} desk frames, ${phoneRec.frames.length} phone frames`);
 
@@ -432,6 +436,7 @@ if (CUTS.includes('phone')) {
     if (!(seg.from in marks) || !(seg.to in marks)) throw new Error(`phone segment ${i}: unknown mark`);
     const ss = Math.max(0, marks[seg.from] - (seg.padBefore ?? 0));
     const to = Math.min(DURATION, marks[seg.to] + (seg.padAfter ?? 0));
+    if (to - ss < 0.5) throw new Error(`phone segment ${i} (${seg.from}..${seg.to}) is under 0.5 s; give it padBefore/padAfter`);
     const cap = await png(path.join(WORK, `phone-cap-${i}.png`), W, H, captionBody(W, BAND, seg), false);
     const out = path.join(WORK, `phone-seg-${i}.mp4`);
     ffmpeg(['-loop', '1', '-i', bg, '-ss', ss.toFixed(3), '-t', (to - ss).toFixed(3), '-i', phoneMp4, '-loop', '1', '-i', mask, '-loop', '1', '-i', cap,
