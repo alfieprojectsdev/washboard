@@ -36,12 +36,19 @@ interface MagicLink {
   bookingUrl: string;
 }
 
+const LINK_TABS = [
+  { status: 'active', label: 'Not used yet' },
+  { status: 'used', label: 'Booked' },
+  { status: 'expired', label: 'Expired' },
+  { status: 'all', label: 'All' },
+];
+
 interface MagicLinksClientProps {
   user: User;
   branch: Branch;
 }
 
-export default function MagicLinksClient({ user, branch }: MagicLinksClientProps) {
+export default function MagicLinksClient({ user, branch }: MagicLinksClientProps) {
   const [magicLinks, setMagicLinks] = useState<MagicLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +77,6 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
   // Initial load
   useEffect(() => {
     const loadData = async () => {
-      setLoading(false);
       await fetchMagicLinks();
       setLoading(false);
     };
@@ -97,11 +103,8 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="mt-4 text-gray-600">Loading magic links...</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-muted" role="status">
+        Loading booking links…
       </div>
     );
   }
@@ -121,45 +124,40 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
           />
         </div>
 
-        {/* Status Filter Tabs */}
-        <div className="mb-6">
-          <div className="border-b border-gray-200">
-            <nav className="-mb-px flex space-x-8">
-              {['active', 'used', 'expired', 'all'].map((status) => (
-                <button
-                  key={status}
-                  onClick={() => {
-                    setStatusFilter(status);
-                    fetchMagicLinks(status);
-                  }}
-                  className={`
-                    py-4 px-1 border-b-2 font-medium text-sm transition
-                    ${
-                      statusFilter === status
-                        ? 'border-blue-600 text-blue-600'
-                        : 'border-transparent text-gray-700 hover:text-gray-900 hover:border-gray-300'
-                    }
-                  `}
-                >
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
-                  {statusFilter === status && ` (${magicLinks.length})`}
-                </button>
-              ))}
-            </nav>
-          </div>
+        <div role="tablist" aria-label="Booking links" className="mb-4 flex flex-wrap items-center gap-2">
+          {LINK_TABS.map(({ status, label }) => {
+            const selected = statusFilter === status;
+            return (
+              <button
+                key={status}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  setStatusFilter(status);
+                  fetchMagicLinks(status);
+                }}
+                className={`h-10 rounded-full border px-3.5 ${
+                  selected
+                    ? 'border-brand bg-brand font-semibold text-white'
+                    : 'border-line-strong bg-white font-medium text-ink hover:bg-canvas'
+                }`}
+              >
+                {label}
+                {selected && ` · ${magicLinks.length}`}
+              </button>
+            );
+          })}
+          <span className="ml-auto text-sm text-muted">
+            Updated {lastUpdate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · refreshes every 30 s
+          </span>
         </div>
 
-        {/* Error Message */}
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800">{error}</p>
-          </div>
+          <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
+            {error}
+          </p>
         )}
-
-        {/* Last Update Indicator */}
-        <div className="mb-4 text-sm text-gray-700">
-          Last updated: {lastUpdate.toLocaleTimeString()} • Auto-refreshes every 30s
-        </div>
 
         {/* Magic Links Table */}
         <MagicLinksTable magicLinks={magicLinks} />
