@@ -225,6 +225,11 @@ no deployed code uses it.
 - Vercel Hobby is "non-commercial, personal use only" under Vercel's fair
   use guidelines. If the car wash is a paying client, move to Pro
   ($20/month) or another host.
+- Functions run in Vercel's `sin1` (Singapore), set in
+  `washboard-app/vercel.json`, next to the Neon database in
+  `ap-southeast-1`. Vercel's default is `iad1` (Washington DC): on
+  2026-12-05, with the database in Singapore, a queue move took 3.3 s and
+  each dashboard refresh 1.4–1.6 s. Move both together if either moves.
 - Neon's free plan suspends compute after 5 minutes idle. The first
   request after a quiet spell waits for it to wake; `/api/shop-status` took
   10.3 s on 2026-09-26.
