@@ -43,7 +43,7 @@ const creds = {
   owner: { username: 'maria_owner', name: 'Maria Santos', password: pw() },
   receptionist: { username: 'rico_desk', name: 'Rico Reyes', password: pw() },
 };
-const BASE = process.env.BASE_URL || 'http://localhost:3000';
+const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const OUT = path.join(APP, 'docs', 'images', 'guide');
 mkdirSync(OUT, { recursive: true });
 
