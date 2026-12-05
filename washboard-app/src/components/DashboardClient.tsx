@@ -83,6 +83,8 @@ export default function DashboardClient({ user, branch }: DashboardClientProps) 
   const [statusFilter, setStatusFilter] = useState<Status>('queued');
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [offline, setOffline] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const filterRef = useRef<Status>('queued');
 
@@ -99,14 +101,22 @@ export default function DashboardClient({ user, branch }: DashboardClientProps) 
     try {
       const response = await fetch(`/api/bookings?status=${status}`, { cache: 'no-store' });
       if (sessionEnded(response)) return false;
+      if (response.status >= 500) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error);
+      if (!response.ok || !data.success) {
+        // The server answered, so this isn't an outage: say what it said.
+        setOffline(false);
+        setListError(data.error || "Couldn't load this list.");
+        return false;
+      }
       // A slow answer for a tab the user has already left must not overwrite it.
       if (status === filterRef.current) {
         setBookings(data.bookings);
         if (data.counts) setCounts(data.counts);
         setLastUpdate(new Date());
+        setSwitching(false);
       }
+      setListError(null);
       setOffline(false);
       return true;
     } catch (err) {
@@ -147,8 +157,10 @@ export default function DashboardClient({ user, branch }: DashboardClientProps) 
   const selectTab = (status: Status) => {
     filterRef.current = status;
     setStatusFilter(status);
-    setBookings([]);
-    fetchBookings(status);
+    setSwitching(true);
+    fetchBookings(status).then((ok) => {
+      if (!ok) setSwitching(false);
+    });
   };
 
   const handleUpdateBooking = async (
@@ -275,7 +287,13 @@ export default function DashboardClient({ user, branch }: DashboardClientProps) 
           {agoText && <span className="ml-auto text-[13px] text-muted">Updated {agoText}</span>}
         </div>
 
-        {loading ? (
+        {listError && (
+          <div role="alert" className="rounded-2xl border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn-ink">
+            {listError}
+          </div>
+        )}
+
+        {loading || switching ? (
           <div className="rounded-2xl border border-line bg-white p-8 text-center text-muted" role="status">
             Loading the queue…
           </div>

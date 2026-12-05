@@ -18,11 +18,9 @@ export default function StaffHeader({
   current: Section;
 }) {
   const logout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      window.location.href = '/login';
-    }
+    // Go to the login page even if the request fails (offline).
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    window.location.href = '/login';
   };
 
   const items: { key: Section; href: string; label: string }[] = [

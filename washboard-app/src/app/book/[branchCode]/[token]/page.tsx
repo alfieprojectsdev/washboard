@@ -80,8 +80,17 @@ export default function BookingPage() {
       return;
     }
 
+    let data;
+    try {
+      ({ data } = await response.json());
+    } catch {
+      // A 200 that isn't our JSON (captive portal, proxy page): treat as offline.
+      attemptRef.current += 1;
+      setCountdown(RETRY_SECONDS);
+      setView({ name: 'offline', attempt: attemptRef.current });
+      return;
+    }
     attemptRef.current = 0;
-    const { data } = await response.json();
     setCheckedAt(new Date());
     if (!data?.valid) {
       setView({ name: 'invalid', error: data?.error ?? 'NOT_FOUND' });
@@ -110,18 +119,16 @@ export default function BookingPage() {
   const offlineAttempt = view.name === 'offline' ? view.attempt : 0;
   useEffect(() => {
     if (!offlineAttempt || offlineAttempt >= MAX_ATTEMPTS) return;
-    const tick = setInterval(() => {
-      setCountdown((s) => {
-        if (s <= 1) {
-          clearInterval(tick);
-          check();
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
+    const tick = setInterval(() => setCountdown((s) => Math.max(s - 1, 0)), 1000);
     return () => clearInterval(tick);
-  }, [offlineAttempt, check]);
+  }, [offlineAttempt]);
+
+  // Retry when the countdown runs out (kept out of the updater above, which
+  // React may call more than once).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- check() sets state after its request resolves
+    if (offlineAttempt && offlineAttempt < MAX_ATTEMPTS && countdown === 0) check();
+  }, [countdown, offlineAttempt, check]);
 
   // Closed: look again every minute, and when the tab comes back into view.
   const isClosed = view.name === 'ready' && !view.info.shop.isOpen;

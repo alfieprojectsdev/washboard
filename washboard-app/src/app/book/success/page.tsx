@@ -72,8 +72,6 @@ function BookingSuccessContent() {
     setToken(t);
     // The #t= fragment stops Next from scrolling a pushed page to the top.
     window.scrollTo(0, 0);
-    // The fragment only exists in the browser, so it is read after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!t) setFeed('paused');
   }, []);
 

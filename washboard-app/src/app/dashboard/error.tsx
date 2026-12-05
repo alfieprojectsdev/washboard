@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { startTransition, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { DropIcon } from '@/components/customer/CustomerShell';
 
 /**
@@ -9,6 +10,7 @@ import { DropIcon } from '@/components/customer/CustomerShell';
  * they had been logged out.
  */
 export default function DashboardError({ error, reset }: { error: Error; reset: () => void }) {
+  const router = useRouter();
   useEffect(() => {
     console.error('Staff page failed to load:', error);
   }, [error]);
@@ -24,11 +26,17 @@ export default function DashboardError({ error, reset }: { error: Error; reset: 
           The server didn&apos;t answer. You&apos;re probably still logged in; this usually clears up within a minute.
         </p>
         <p className="text-sm leading-relaxed text-muted">
-          Customers who open a link meanwhile see a &ldquo;can&apos;t reach the queue&rdquo; page that retries by itself.
+          Customers who open a link meanwhile see a &quot;can&apos;t reach the queue&quot; page that retries by itself.
         </p>
         <button
           type="button"
-          onClick={reset}
+          onClick={() =>
+            // The error came from a server component: re-run it, not only the boundary.
+            startTransition(() => {
+              router.refresh();
+              reset();
+            })
+          }
           className="h-12 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-dark"
         >
           Try again

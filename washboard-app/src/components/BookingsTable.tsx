@@ -64,7 +64,7 @@ function MessengerContact({ handle, name }: { handle: string | null; name: strin
     // typed so staff can search for it in Messenger.
     return (
       <span className="max-w-[16rem] truncate text-sm text-slate-700" title={`Messenger: ${handle}`}>
-        Messenger: &ldquo;{handle}&rdquo; (search in Messenger)
+        Messenger: &quot;{handle}&quot; (search in Messenger)
       </span>
     );
   }

@@ -15,12 +15,12 @@ test.describe('Simple Booking Submission Test', () => {
     await page.waitForLoadState('networkidle');
 
     console.log('\n2. Fill in booking details');
-    await page.fill('input[placeholder="ABC-1234"]', 'TEST9999');
+    await page.fill('input[placeholder="ABC 1234"]', 'TEST9999');
     await page.fill('input[placeholder="Toyota"]', 'Honda');
-    await page.fill('input[placeholder="Camry"]', 'Civic');
+    await page.fill('input[placeholder="Vios"]', 'Civic');
 
     console.log('\n3. Submit booking');
-    await page.click('button[type="submit"]:has-text("Submit Booking")');
+    await page.click('button[type="submit"]:has-text("Join the queue")');
 
     console.log('\n4. Wait for response');
     await page.waitForTimeout(5000);
