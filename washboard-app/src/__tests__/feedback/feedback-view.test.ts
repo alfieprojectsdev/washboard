@@ -7,9 +7,11 @@ import { request } from 'node:http';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import db from '@/lib/db';
+import { FEEDBACK_DAYS as APP_FEEDBACK_DAYS } from '@/lib/feedback';
 import {
   device,
   esc,
+  FEEDBACK_DAYS,
   listQuery,
   loadFeedback,
   PAGE_SIZE,
@@ -101,6 +103,10 @@ describe('feedback viewer page', () => {
     expect(esc(`<&>"'`)).toBe('&lt;&amp;&gt;&quot;&#39;');
   });
 
+  it('states the same retention the app enforces', () => {
+    expect(FEEDBACK_DAYS).toBe(APP_FEEDBACK_DAYS);
+  });
+
   it('labels common phones and browsers', () => {
     expect(device('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Version/17.0 Mobile Safari/604.1')).toBe('Safari on iOS');
     expect(device('Mozilla/5.0 (Linux; Android 14) [FBAN/EMA;FBAV/400.0]')).toBe('Facebook in-app on Android');
@@ -109,7 +115,8 @@ describe('feedback viewer page', () => {
 });
 
 describe('scripts/feedback-dashboard.mjs', () => {
-  const port = 3290;
+  // A port per worker run, so a stray server on one fixed port can't break this.
+  const port = 32000 + Math.floor(Math.random() * 2000);
   let child: ChildProcess;
   // node:http, because fetch won't send a Host header of our choosing.
   const get = (p: string, host = `127.0.0.1:${port}`, method = 'GET') =>

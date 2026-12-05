@@ -29,6 +29,8 @@ try {
 console.log(source);
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2, connectionTimeoutMillis: 15000 });
+// Neon closes idle connections; without a listener that error would end the process.
+db.on('error', (e) => console.error('idle connection dropped:', e.message));
 const port = Number(process.env.PORT) || 3200;
 const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 

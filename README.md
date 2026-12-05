@@ -102,7 +102,7 @@ long, is on `/privacy`.
 ## Checks
 
 ```bash
-npm test            # 199 tests, PGlite, no DB server needed
+npm test            # 209 tests, PGlite, no DB server needed
 npm run typecheck
 npx eslint src
 npm run build
