@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
 import { applyRateLimit } from '@/lib/auth/rate-limit';
-import { notifyFeedback, parseFeedback } from '@/lib/feedback';
+import { FEEDBACK_DAYS, notifyFeedback, parseFeedback } from '@/lib/feedback';
 
 const feedbackLimiter = {
   windowMs: 60 * 60 * 1000,
@@ -59,6 +59,11 @@ export async function POST(request: NextRequest) {
         user?.branchCode ?? null,
       ]
     );
+
+    // Nothing else deletes old feedback (there is no cron), so sweep it here.
+    await db
+      .query(`DELETE FROM feedback WHERE created_at < NOW() - make_interval(days => $1)`, [FEEDBACK_DAYS])
+      .catch((err) => console.error('Feedback purge failed:', err instanceof Error ? err.message : err));
 
     await notifyFeedback(
       { ...parsed.value, contact: parsed.value.contact ?? (user ? `${user.name} (receptionist)` : null) },

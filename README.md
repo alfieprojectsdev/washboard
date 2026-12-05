@@ -93,11 +93,16 @@ invite a receptionist from Dashboard → Staff.
 | `OWNER_SETUP_CODE` | only to create the first owner | `/signup` with this code creates an admin account; delete it afterwards |
 | `FEEDBACK_WEBHOOK_URL` | no | Discord webhook that gets a message per feedback submission |
 | `NEXT_PUBLIC_GOATCOUNTER_CODE` | no | GoatCounter site code |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | no | Contact address shown on `/privacy` |
+
+Feedback is read with a local viewer, `DATABASE_URL=... npm run feedback`
+(http://127.0.0.1:3200, never deployed). What the app stores, and for how
+long, is on `/privacy`.
 
 ## Checks
 
 ```bash
-npm test            # 199 tests, PGlite, no DB server needed
+npm test            # 211 tests, PGlite, no DB server needed
 npm run typecheck
 npx eslint src
 npm run build

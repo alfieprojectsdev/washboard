@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { trackEvent } from '@/components/GoatCounterAnalytics';
 import { messengerHref } from '@/lib/messenger';
@@ -154,8 +154,8 @@ export default function MagicLinksTable({ magicLinks }: MagicLinksTableProps) {
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {magicLinks.map((link) => (
-              <>
-                <tr key={link.id} className="hover:bg-gray-50">
+              <Fragment key={link.id}>
+                <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div>
                       <div className="font-medium">
@@ -273,7 +273,7 @@ export default function MagicLinksTable({ magicLinks }: MagicLinksTableProps) {
                     </td>
                   </tr>
                 )}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>

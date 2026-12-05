@@ -35,13 +35,24 @@ Every page has a "Feedback" button (bottom right). It opens a small dialog:
 problem / idea / other, a message, and an optional "how can we reach you".
 Submissions go to the `feedback` table. If `FEEDBACK_WEBHOOK_URL` is set, a
 copy is posted to that Discord channel so it shows up as a phone notification.
-Logged-in receptionists are linked by `user_id`.
+Logged-in receptionists are linked by `user_id`. Rows older than 180 days
+are deleted whenever new feedback arrives.
 
-Read it in the Neon SQL editor:
+### Reading feedback
 
-```sql
-SELECT created_at, kind, message, contact, page FROM feedback ORDER BY created_at DESC;
+Run the viewer on your own machine (same design as patas's): newest first,
+tabs for problem / idea / other, search, and who sent each message (a staff
+account, or a customer on a booking page).
+
+```bash
+cd washboard-app
+DATABASE_URL="$(neon connection-string --project-id <id> --pooled)" npm run feedback
 ```
+
+It opens http://127.0.0.1:3200 and prints the database host it's reading.
+It isn't part of the deployed app, because a row can hold a contact someone
+left for a reply and the page has no login. It only runs SELECTs, listens on
+127.0.0.1, and refuses requests with any other Host header.
 
 Hosted form services were considered and not used:
 

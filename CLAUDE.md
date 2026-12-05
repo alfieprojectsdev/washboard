@@ -10,7 +10,7 @@ Washboard is a car wash queue management system built with Next.js 16, PostgreSQ
 - Accounts are invite-only. The shop owner (role `admin`) invites staff and
   resets their passwords from `/dashboard/staff`; the first admin is created at
   `/signup` with `OWNER_SETUP_CODE`
-- 199 tests, run against PGlite (real Postgres in WASM)
+- 211 tests, run against PGlite (real Postgres in WASM)
 - Audit findings, deploy runbook and tradeoffs: `docs/PRODUCTION_READINESS.md`
 
 ## Common Commands
@@ -55,7 +55,13 @@ DATABASE_URL=... npm run db:migrate
 
 # List applied/pending without changing anything
 DATABASE_URL=... npm run db:migrate -- --status
+
+# Read-only feedback viewer on http://127.0.0.1:3200 (local only, never deployed)
+DATABASE_URL=... npm run feedback
 ```
+
+`/privacy` (`src/app/privacy/page.tsx`) states what is stored and for how long.
+Update it in the same change whenever that changes.
 
 ### Building for Production
 ```bash

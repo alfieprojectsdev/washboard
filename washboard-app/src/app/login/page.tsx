@@ -137,6 +137,11 @@ export default function LoginPage() {
                 Setting up the shop?
               </Link>
             </p>
+            <p>
+              <Link href="/privacy" className="text-gray-700 underline">
+                Privacy
+              </Link>
+            </p>
           </div>
         </form>
       </div>

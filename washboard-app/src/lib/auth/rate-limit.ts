@@ -56,6 +56,12 @@ async function checkRateLimit(
         'DELETE FROM rate_limits WHERE endpoint = $1 AND window_start < $2',
         [endpoint, windowStart]
       );
+      // And every endpoint's rows past the longest window (1 hour), so an IP
+      // isn't kept for a form nobody uses again. /privacy promises this.
+      await client.query(
+        'DELETE FROM rate_limits WHERE window_start < $1',
+        [new Date(now.getTime() - LONGEST_WINDOW_MS)]
+      );
 
       // Get or create rate limit entry
       const result = await client.query(
@@ -111,6 +117,9 @@ async function checkRateLimit(
     return null;
   }
 }
+
+/** No limiter in the app has a longer window than this. */
+const LONGEST_WINDOW_MS = 60 * 60 * 1000;
 
 /**
  * Rate limiter for signup endpoint

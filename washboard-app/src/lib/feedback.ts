@@ -6,7 +6,13 @@
  * Integrations -> Webhooks), a short summary is also posted there so the owner
  * gets a phone notification. The webhook is best-effort: a Discord outage
  * never loses feedback or fails the request.
+ *
+ * Rows are deleted after FEEDBACK_DAYS (purged as new feedback arrives). The
+ * owner reads them with the local viewer, `npm run feedback`
+ * (scripts/feedback-dashboard.mjs), which is never deployed.
  */
+
+export const FEEDBACK_DAYS = 180; // keep in step with scripts/feedback-view.mjs
 
 export const FEEDBACK_KINDS = ['problem', 'idea', 'other'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
