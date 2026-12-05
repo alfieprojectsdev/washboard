@@ -2,6 +2,12 @@
 
 import { useState, FormEvent } from 'react';
 import { trackEvent } from '@/components/GoatCounterAnalytics';
+import { primaryButton } from '@/components/customer/CustomerShell';
+
+/** Why a submit didn't create a booking, for the page to pick the right screen. */
+export type SubmitProblem =
+  | { kind: 'closed'; reason: string | null }
+  | { kind: 'link'; code: 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED' };
 
 interface BookingFormProps {
   branchCode: string;
@@ -11,9 +17,16 @@ interface BookingFormProps {
     customerMessenger?: string;
   };
   onSuccess: (bookingId: number, position: number) => void;
+  /** The shop closed or the link stopped working between page load and submit. */
+  onProblem?: (problem: SubmitProblem) => void;
 }
 
-export default function BookingForm({ token, initialData, onSuccess }: BookingFormProps) {
+const LINK_CODES = ['NOT_FOUND', 'EXPIRED', 'ALREADY_USED'] as const;
+
+const input =
+  'w-full rounded-xl border bg-white px-3.5 text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/20';
+
+export default function BookingForm({ token, initialData, onSuccess, onProblem }: BookingFormProps) {
   const [formData, setFormData] = useState({
     plate: '',
     vehicleMake: '',
@@ -21,7 +34,7 @@ export default function BookingForm({ token, initialData, onSuccess }: BookingFo
     customerName: initialData?.customerName || '',
     customerMessenger: initialData?.customerMessenger || '',
     preferredTime: '',
-    notes: ''
+    notes: '',
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -30,33 +43,24 @@ export default function BookingForm({ token, initialData, onSuccess }: BookingFo
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-
-    if (!formData.plate.trim()) {
-      newErrors.plate = 'License plate is required';
-    }
-    if (!formData.vehicleMake.trim()) {
-      newErrors.vehicleMake = 'Vehicle make is required';
-    }
-    if (!formData.vehicleModel.trim()) {
-      newErrors.vehicleModel = 'Vehicle model is required';
-    }
-
+    if (!formData.plate.trim()) newErrors.plate = 'Enter the plate number';
+    if (!formData.vehicleMake.trim()) newErrors.vehicleMake = 'Enter the make';
+    if (!formData.vehicleModel.trim()) newErrors.vehicleModel = 'Enter the model';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-
-    if (!validate()) {
-      return;
-    }
+    if (!validate()) return;
 
     setLoading(true);
     setSubmitError('');
 
+    let response: Response;
+    let data: { error?: string; code?: string; booking?: { id: number; position: number } };
     try {
-      const response = await fetch('/api/bookings/submit', {
+      response = await fetch('/api/bookings/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -67,202 +71,172 @@ export default function BookingForm({ token, initialData, onSuccess }: BookingFo
           customerName: formData.customerName.trim() || undefined,
           customerMessenger: formData.customerMessenger.trim() || undefined,
           preferredTime: formData.preferredTime || undefined,
-          notes: formData.notes.trim() || undefined
-        })
+          notes: formData.notes.trim() || undefined,
+        }),
       });
+      data = await response.json().catch(() => ({}));
+    } catch {
+      setLoading(false);
+      setSubmitError("We couldn't reach the queue. Your link wasn't used, so you can try again.");
+      return;
+    }
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to submit booking');
-      }
-
-      // Track successful booking submission
+    if (response.ok && data.booking) {
       trackEvent('booking-submitted', {
         hasCustomerName: !!formData.customerName.trim(),
         hasMessenger: !!formData.customerMessenger.trim(),
         hasPreferredTime: !!formData.preferredTime,
         hasNotes: !!formData.notes.trim(),
       });
-
       onSuccess(data.booking.id, data.booking.position);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setSubmitError(error.message);
-      } else {
-        setSubmitError('An error occurred. Please try again.');
-      }
-    } finally {
-      setLoading(false);
+      return;
     }
+
+    setLoading(false);
+    if (data.code === 'SHOP_CLOSED' && onProblem) {
+      onProblem({ kind: 'closed', reason: data.error ?? null });
+      return;
+    }
+    if (onProblem && LINK_CODES.includes(data.code as (typeof LINK_CODES)[number])) {
+      onProblem({ kind: 'link', code: data.code as (typeof LINK_CODES)[number] });
+      return;
+    }
+    if (response.status >= 500) {
+      setSubmitError("The booking system didn't answer. Your link wasn't used, so you can try again.");
+      return;
+    }
+    setSubmitError(data.error || 'Something went wrong. Please try again.');
   };
 
-  const handleChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
-    }
+  const handleChange = (field: keyof typeof formData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
   };
+
+  const fieldError = (field: string) =>
+    errors[field] ? (
+      <span id={`${field}-error`} className="text-sm font-normal text-danger">
+        {errors[field]}
+      </span>
+    ) : null;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Vehicle Information Section */}
+    <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-4">
       <div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Vehicle Information</h2>
+        <h1 className="font-display text-[26px] font-bold leading-tight">Join the queue</h1>
+        <p className="mt-1 text-sm text-muted">Takes 20 seconds. This link works once.</p>
+      </div>
 
-        {/* License Plate */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            License Plate <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={formData.plate}
-            onChange={(e) => handleChange('plate', e.target.value)}
-            onBlur={validate}
-            placeholder="ABC-1234"
-            maxLength={20}
-            className={`w-full px-3 py-2 border rounded-md text-gray-900 placeholder-gray-500 ${
-              errors.plate ? 'border-red-500' : 'border-gray-300'
-            }`}
-          />
-          {errors.plate && <p className="text-red-500 text-sm mt-1">{errors.plate}</p>}
-        </div>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        Plate number
+        <input
+          type="text"
+          value={formData.plate}
+          onChange={(e) => handleChange('plate', e.target.value)}
+          placeholder="ABC 1234"
+          maxLength={20}
+          autoCapitalize="characters"
+          autoComplete="off"
+          aria-invalid={!!errors.plate}
+          aria-describedby={errors.plate ? 'plate-error' : undefined}
+          className={`${input} h-13 text-xl font-semibold uppercase tracking-wider ${errors.plate ? 'border-danger' : 'border-line-strong'}`}
+        />
+        {fieldError('plate')}
+      </label>
 
-        {/* Vehicle Make */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            Vehicle Make <span className="text-red-500">*</span>
-          </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold">
+          Make
           <input
             type="text"
             value={formData.vehicleMake}
             onChange={(e) => handleChange('vehicleMake', e.target.value)}
-            onBlur={validate}
             placeholder="Toyota"
             maxLength={50}
-            className={`w-full px-3 py-2 border rounded-md text-gray-900 placeholder-gray-500 ${
-              errors.vehicleMake ? 'border-red-500' : 'border-gray-300'
-            }`}
+            aria-invalid={!!errors.vehicleMake}
+            aria-describedby={errors.vehicleMake ? 'vehicleMake-error' : undefined}
+            className={`${input} h-12 text-base ${errors.vehicleMake ? 'border-danger' : 'border-line-strong'}`}
           />
-          {errors.vehicleMake && <p className="text-red-500 text-sm mt-1">{errors.vehicleMake}</p>}
-        </div>
-
-        {/* Vehicle Model */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            Vehicle Model <span className="text-red-500">*</span>
-          </label>
+          {fieldError('vehicleMake')}
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold">
+          Model
           <input
             type="text"
             value={formData.vehicleModel}
             onChange={(e) => handleChange('vehicleModel', e.target.value)}
-            onBlur={validate}
-            placeholder="Camry"
+            placeholder="Vios"
             maxLength={50}
-            className={`w-full px-3 py-2 border rounded-md text-gray-900 placeholder-gray-500 ${
-              errors.vehicleModel ? 'border-red-500' : 'border-gray-300'
-            }`}
+            aria-invalid={!!errors.vehicleModel}
+            aria-describedby={errors.vehicleModel ? 'vehicleModel-error' : undefined}
+            className={`${input} h-12 text-base ${errors.vehicleModel ? 'border-danger' : 'border-line-strong'}`}
           />
-          {errors.vehicleModel && <p className="text-red-500 text-sm mt-1">{errors.vehicleModel}</p>}
-        </div>
+          {fieldError('vehicleModel')}
+        </label>
       </div>
 
-      {/* Customer Information Section */}
-      <div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Your Information (Optional)</h2>
-
-        {/* Customer Name */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            Name
-          </label>
-          <input
-            type="text"
-            value={formData.customerName}
-            onChange={(e) => handleChange('customerName', e.target.value)}
-            placeholder="Your Name"
-            maxLength={100}
-            className="w-full px-3 py-2 border border-gray-300 text-gray-900 placeholder-gray-500 rounded-md"
-          />
-        </div>
-
-        {/* Messenger Handle */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            Messenger Handle
-          </label>
+      <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-white px-3.5 py-3">
+        <span className="text-sm font-semibold">Want a message when you&apos;re nearly up?</span>
+        <label className="flex flex-col gap-1.5 text-[13px] text-slate-700">
+          Messenger link (optional)
           <input
             type="text"
             value={formData.customerMessenger}
             onChange={(e) => handleChange('customerMessenger', e.target.value)}
-            placeholder="m.me/yourname or Facebook link"
+            placeholder="m.me/yourname"
             maxLength={255}
-            className="w-full px-3 py-2 border border-gray-300 text-gray-900 placeholder-gray-500 rounded-md"
+            className={`${input} h-11 border-line-strong text-[15px]`}
           />
-          <p className="text-xs text-gray-700 mt-1">
-            We&apos;ll contact you via Messenger when your turn is coming
-          </p>
-        </div>
-
-        {/* Preferred Time */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            Preferred Arrival Time
-          </label>
-          <input
-            type="datetime-local"
-            value={formData.preferredTime}
-            onChange={(e) => handleChange('preferredTime', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 text-gray-900 placeholder-gray-500 rounded-md"
-          />
-          <p className="text-xs text-gray-700 mt-1">
-            Optional - when you&apos;d like to arrive
-          </p>
-        </div>
-
-        {/* Notes */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-900 mb-1">
-            Notes
-          </label>
-          <textarea
-            value={formData.notes}
-            onChange={(e) => handleChange('notes', e.target.value)}
-            placeholder="Any special requests or notes"
-            rows={3}
-            className="w-full px-3 py-2 border border-gray-300 text-gray-900 placeholder-gray-500 rounded-md"
-          />
-        </div>
+        </label>
+        <span className="text-xs text-muted">Staff message you by hand when you&apos;re about two cars away.</span>
       </div>
 
-      {/* Submit Error */}
+      <details className="group rounded-xl border border-line bg-white px-3.5 py-3">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">
+          More details (optional)
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5 text-[13px] text-slate-700">
+            Your name
+            <input
+              type="text"
+              value={formData.customerName}
+              onChange={(e) => handleChange('customerName', e.target.value)}
+              maxLength={100}
+              autoComplete="name"
+              className={`${input} h-11 border-line-strong text-[15px]`}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] text-slate-700">
+            When you&apos;d like to arrive
+            <input
+              type="datetime-local"
+              value={formData.preferredTime}
+              onChange={(e) => handleChange('preferredTime', e.target.value)}
+              className={`${input} h-11 border-line-strong text-[15px]`}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] text-slate-700">
+            Notes for the staff
+            <textarea
+              value={formData.notes}
+              onChange={(e) => handleChange('notes', e.target.value)}
+              rows={3}
+              className={`${input} border-line-strong py-2.5 text-[15px]`}
+            />
+          </label>
+        </div>
+      </details>
+
       {submitError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
+        <div role="alert" className="rounded-xl border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn-ink">
           {submitError}
         </div>
       )}
 
-      {/* Submit Button */}
-      <button
-        type="submit"
-        disabled={loading}
-        className={`w-full py-3 px-4 rounded-md font-semibold text-white ${
-          loading
-            ? 'bg-gray-400 cursor-not-allowed'
-            : 'bg-blue-600 hover:bg-blue-700'
-        }`}
-      >
-        {loading ? 'Submitting...' : 'Submit Booking'}
+      <button type="submit" disabled={loading} className={`${primaryButton} mt-auto`}>
+        {loading ? 'Joining…' : 'Join the queue'}
       </button>
-
-      <p className="text-xs text-gray-700 text-center">
-        * Required fields ·{' '}
-        <a href="/privacy" className="underline">
-          Privacy
-        </a>
-      </p>
     </form>
   );
 }

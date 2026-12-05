@@ -1,24 +1,45 @@
 @import "tailwindcss";
 
+/*
+ * Washboard is light-only. The old dark-mode variables turned the body black
+ * under pages that paint their own light background, leaving a black band
+ * below short pages and pale headings on unstyled ones (UAT, 2026-12-05).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f5f7fa;
+  --foreground: #0f172a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-}
+  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Redesign palette (claude.ai/artifact/JHFhrjEGa1SijAucg7gGQY) */
+  --color-brand: #0b5cc2;
+  --color-brand-dark: #084591;
+  --color-brand-ink: #0b4a9e;
+  --color-brand-tint: #eaf2fd;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-canvas: #f5f7fa;
+  --color-warn-bg: #fff7ed;
+  --color-warn-line: #f5c28b;
+  --color-warn-ink: #7c2d12;
+  --color-warn-text: #9a3412;
+  --color-ok-bg: #ecfdf3;
+  --color-ok-line: #a7e3bf;
+  --color-ok-ink: #14532d;
+  --color-ok-dot: #15803d;
+  --color-danger: #b91c1c;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
 }

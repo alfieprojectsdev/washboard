@@ -57,8 +57,10 @@ export async function getSession(sessionId: string): Promise<SessionData | null>
 
     return (typeof sess === 'string' ? JSON.parse(sess) : sess) as SessionData;
   } catch (err) {
+    // Rethrown, not 'no session': callers answer 500, and the dashboard shows
+    // 'can't reach the queue' instead of logging staff out during an outage.
     console.error('Error retrieving session:', err);
-    return null;
+    throw err;
   }
 }
 
@@ -152,7 +154,7 @@ export async function getUserBySessionId(sessionId: string | null | undefined): 
     };
   } catch (err) {
     console.error('Error fetching user from database:', err);
-    return null;
+    throw err;
   }
 }
 

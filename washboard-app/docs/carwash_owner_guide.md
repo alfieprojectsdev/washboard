@@ -34,8 +34,8 @@ Washboard is a **browser-based queue management system** that replaces your pape
 **With Washboard:**
 - ✅ All bookings stored safely online
 - ✅ Clear, typed information
-- ✅ A 💬 Messenger link next to each customer who left their handle
-- ✅ Reorder the queue with Move Up / Move Down buttons
+- ✅ A **Message** button on each customer who left a Messenger link
+- ✅ Reorder the queue (More → Move up / Move down)
 - ✅ Customers can book remotely and come when ready
 - ✅ Past bookings kept in the Done and Cancelled tabs
 
@@ -109,15 +109,20 @@ person's access without changing everyone's password.
 
 ### What You'll See
 
-![The receptionist dashboard: shop status at the top, the queue below with Start, Cancel and Move buttons](images/guide/08-dashboard-queue.png)
+![The counter dashboard: shop status and the New customer link button at the top, the waiting cars below, each with Start washing and More](images/guide/08-dashboard-queue.png)
 
 
 After logging in, you'll see the **Dashboard** with:
 
-- **Shop Status Toggle** - Open/Closed button (top)
-- **Queue Tabs** - Queued, In Service, Done, Cancelled
-- **Bookings Table** - List of all cars
-- **Navigation** - Magic Links, Staff (admins only), Account and Logout
+- **Shop status** (top left): open or closed, how many cars are waiting, and
+  the wait a new car would have. **Close shop…** or **Reopen shop** is here
+- **New customer link** (top right): the big blue button
+- **Tabs**: Waiting, In service, Done, Cancelled, each with its count
+- **The queue**: one card per car, front of the queue first
+- **Navigation**: Queue, Booking links, Staff (admins only), Account and Log out
+
+If the internet drops, an orange bar says **Can't reach the queue**. You stay
+logged in, the last queue stays on screen, and it retries every 10 seconds.
 
 ---
 
@@ -127,14 +132,15 @@ After logging in, you'll see the **Dashboard** with:
 
 1. **Login** to your dashboard
 2. Check **Shop Status** at the top
-3. If closed, click **"Reopen Shop"** button
-4. Status will show: 🟢 **Shop Open - Accepting Bookings**
+3. If closed, click **Reopen shop**
+4. Status will show: **Open · taking bookings**
 
-### Creating Magic Links (For Walk-In Customers)
+### Creating booking links (for walk-in customers)
 
 **When a customer walks in:**
 
-1. Click **"Magic Links"** in top navigation
+1. Click **New customer link** on the dashboard (or **Booking links** in the
+   top navigation)
 2. *Optional:* Enter customer name and Messenger handle
 3. Click **"🔗 Generate Magic Link"**
 4. **Show QR Code** to customer to scan with their phone
@@ -144,20 +150,23 @@ After logging in, you'll see the **Dashboard** with:
 
 
 **What happens next:**
-- Customer opens link on their phone
-- They see a form to fill in:
-  - License Plate (required)
-  - Car Make (required)
-  - Car Model (required)
-  - Name (optional)
-  - Messenger (optional)
-  - Notes (optional)
-- They click "Submit Booking"
+- Customer opens link on their phone and sees whether you're open and how
+  many cars are ahead of them
+- They fill in:
+  - Plate number (required)
+  - Make and model (required)
+  - Messenger link (optional, so you can message them when they're nearly up)
+  - Under **More details**: name, arrival time, notes (all optional)
+- They tap **Join the queue**
 - **Booking appears in your queue automatically!**
+
+If the shop is closed when they open the link, they see **Closed right now**
+with your reason, and that their link still works. The page checks every
+minute and turns into the booking form by itself when you reopen.
 
 <p>
   <img src="images/guide/06-booking-form.png" width="240" alt="The booking form on a customer's phone">
-  <img src="images/guide/07-queue-status.png" width="240" alt="The customer's live queue page: position and estimated wait">
+  <img src="images/guide/07-queue-status.png" width="240" alt="The customer's live queue page: their place, their car, and when it last updated">
 </p>
 
 
@@ -165,21 +174,22 @@ After logging in, you'll see the **Dashboard** with:
 
 Your dashboard shows all bookings in tabs:
 
-#### **Queued Tab** (Active Queue)
-- Shows position numbers (#1, #2, #3...)
-- Shows estimated wait time
-- This is your active queue
+#### **Waiting tab** (the active queue)
+- Each card shows the position, plate, car, name and estimated wait
+- The car at the front has a blue outline
 
-**Actions you can take:**
-- **Start** - Move car to "In Service" when washing begins
-- **Cancel** - Remove booking. You must pick a reason:
+**Actions on each card:**
+- **Start washing** - moves the car to "In service"
+- **More** → **Move up** / **Move down** - change the order
+- **More** → **Cancel booking…** - pick a reason on the card, then
+  **Cancel booking** (or **Keep it**):
   - Customer no-show
   - Customer cancelled
   - Duplicate booking
   - Shop closed unexpectedly
   - Other
-- **↑ Move Up** - Prioritize a customer
-- **↓ Move Down** - Delay a customer
+
+Customers' pages follow your changes within about 10 seconds.
 
 #### Messaging customers when their turn is near
 
@@ -188,33 +198,33 @@ customers who leave a Messenger handle that you'll message them when their
 turn is coming, so someone has to do it by hand:
 
 1. Watch for a car that's about two places from the front
-2. Click the 💬 next to the customer's name (it only appears if they left a
-   handle). Messenger opens in a new tab
+2. Click **Message** on their card (it only appears if they left a
+   Messenger link). Messenger opens in a new tab
 3. Send something like "Your car is nearly up, please head over now"
 
 If they typed a name instead of a link (for example "Juan Dela Cruz"), the
-💬 is followed by what they typed, as plain text rather than a link. Search
-for it in Messenger instead.
+card shows what they typed, as plain text rather than a button. Search for it
+in Messenger instead.
 
-#### **In Service Tab**
+#### **In service tab**
 - Cars currently being washed
-- **Action:** Click **"Complete"** when done
+- **Action:** Click **Finish** when done. The customer's page says it's done
 
-![The In service tab with one car being washed and a Complete button](images/guide/11-in-service.png)
+![The In service tab with one car being washed and a Finish button](images/guide/11-in-service.png)
 
 
-#### **Done Tab**
+#### **Done tab**
 - Completed bookings (history)
 - No actions needed
 
-#### **Cancelled Tab**
+#### **Cancelled tab**
 - Shows cancelled bookings with reasons
 - Helps track why customers don't show up
 
 ### Closing for the Day
 
-1. Click **"Close Shop"** button
-2. Select a reason:
+1. Click **Close shop…**
+2. Pick a reason:
    - Full queue / No available slots
    - Under maintenance
    - Power outage
@@ -223,23 +233,25 @@ for it in Messenger instead.
    - Weather interruption
    - Closed early
    - Holiday / Special event
-3. Click **"Confirm Close"**
+3. Click **Close shop** (or **Keep open** to change your mind)
 
-![The Close Shop dialog with a list of reasons](images/guide/10-close-shop.png)
+![The Close the shop dialog with a list of reasons](images/guide/10-close-shop.png)
 
 
 **Result:** New bookings are blocked. Existing queue remains visible.
+Customers who open a link see your reason, and their link still works when
+you reopen.
 
 ---
 
 ## Staff Accounts
 
-Admins see a **👥 Staff** button in the dashboard's top navigation.
+Admins see **Staff** in the dashboard's top navigation.
 Receptionists don't; they can only change their own password.
 
 ### Inviting a new staff member
 
-1. Click **👥 Staff**
+1. Click **Staff**
 2. Under **Invite someone**, type who it's for, e.g. "Rico, weekend shift"
    (optional, but it helps you tell invites apart)
 3. Pick a role: **Receptionist**, or **Admin (can manage staff)** for someone
@@ -263,7 +275,7 @@ any you no longer need, for example if you sent one to the wrong person.
 
 ### When someone forgets their password
 
-1. Click **👥 Staff**
+1. Click **Staff**
 2. Find them under **Accounts** and click **Reset password**
 3. Send them the link that appears
 
@@ -307,8 +319,8 @@ This works for everyone, not only admins. Your other devices are logged out.
 
 **Solution:**
 1. Find customer #5 in queue
-2. Click **"↑ Move Up"** repeatedly until they're #1
-3. Click **"Start"** to begin washing
+2. Click **More** → **Move up** until they're at the front
+3. Click **Start washing**
 
 ### Scenario 2: Customer Doesn't Show Up
 
@@ -316,12 +328,12 @@ This works for everyone, not only admins. Your other devices are logged out.
 
 **Solution:**
 1. Find their booking
-2. Click **"Cancel"**
-3. Select reason: "Customer no-show"
-4. Click **"Confirm"**
+2. Click **More** → **Cancel booking…**
+3. Pick **Customer no-show**
+4. Click **Cancel booking**
 5. Queue automatically reorders
 
-![Cancelling a booking: pick a reason, then Confirm](images/guide/09-cancel-reason.png)
+![Cancelling a booking on its card: pick a reason, then Cancel booking](images/guide/09-cancel-reason.png)
 
 
 ### Scenario 3: Rush Hour - Full Queue
@@ -329,18 +341,18 @@ This works for everyone, not only admins. Your other devices are logged out.
 **Problem:** Too many customers, need to close temporarily
 
 **Solution:**
-1. Click **"Close Shop"**
-2. Select: "Full queue / No available slots"
+1. Click **Close shop…**
+2. Pick "Full queue / No available slots"
 3. Existing customers can still track their position
 4. New bookings are blocked
-5. When ready: Click **"Reopen Shop"**
+5. When ready: Click **Reopen shop**
 
 ### Scenario 4: Multiple Cars for One Customer
 
 **Problem:** Customer wants to wash 2 cars
 
 **Solution:**
-1. Create 2 separate Magic Links
+1. Create 2 separate booking links
 2. Customer fills out form twice (different plates)
 3. Both appear as separate bookings in queue
 
@@ -349,13 +361,13 @@ This works for everyone, not only admins. Your other devices are logged out.
 **Problem:** Sudden power outage, need to close immediately
 
 **Solution:**
-1. Click **"Close Shop"**
-2. Select reason: "Power outage" or "Water supply issue"
-3. **Contact customers**: click the 💬 next to each name to message them
-   (only customers who left a Messenger handle have one)
+1. Click **Close shop…**
+2. Pick "Power outage" or "Water supply issue"
+3. **Contact customers**: click **Message** on each card
+   (only customers who left a Messenger link have one)
 4. If you can't wash the cars already in the queue, cancel each booking
    with reason "Shop closed unexpectedly"
-5. When resolved: Click **"Reopen Shop"**
+5. When resolved: Click **Reopen shop**
 
 ---
 
@@ -409,13 +421,15 @@ name, or ask your developer if there's no other admin.
 
 ### "Dashboard isn't updating"
 
-**The system auto-refreshes every 10 seconds.**
+**The system auto-refreshes every 10 seconds.** "Updated … ago" above the
+queue shows when it last did. An orange **Can't reach the queue** bar means
+the internet or the server is down; it keeps retrying, or click **Retry now**.
 
 **Manual refresh:**
 - Press `F5` on keyboard
 - Or click browser refresh button
 
-### "I clicked wrong button (accidental Complete/Cancel)"
+### "I clicked wrong button (accidental Finish/Cancel)"
 
 **Currently:** Cannot undo. Be careful!
 
@@ -469,7 +483,7 @@ use it to report a problem or suggest something; the developer reads it.
 
 **Weekly:**
 - ✅ Review "Cancelled" reasons (spot patterns)
-- ✅ Ask staff whether customers with a 💬 link are getting a message
+- ✅ Ask staff whether customers with a **Message** button are getting a message
   before their turn
 
 **Monthly:**
@@ -516,20 +530,20 @@ Branch: MAIN | User: [your-user]
 (Don't write the password on this card.)
 
 CUSTOMER ARRIVES:
-1. Magic Links → Generate
+1. New customer link → Generate
 2. Show QR code or send link
 3. Customer fills form on phone
 
 MANAGE QUEUE:
-- Start = Begin washing
-- Complete = Finished
-- Cancel = Remove booking, then pick a reason
+- Start washing = Begin washing
+- Finish = Done
+- More → Cancel booking = Remove booking, then pick a reason
   (Customer no-show, Customer cancelled,
   Duplicate booking, Shop closed unexpectedly,
   Other)
-- Move Up/Down = Change order
+- More → Move up/down = Change order
 
-CLOSE SHOP: Click "Close Shop" → Select reason
+CLOSE SHOP: Click "Close shop…" → Pick reason
 
 OPEN SHOP: Click "Reopen Shop"
 

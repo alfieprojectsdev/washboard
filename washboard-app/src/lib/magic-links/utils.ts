@@ -129,6 +129,7 @@ export async function generateMagicLink(data: MagicLinkData): Promise<MagicLink>
  *
  * @param token - The 128-character magic link token
  * @returns Promise resolving to validation result
+ * @throws if the database can't be queried (callers answer 500)
  *
  * @example
  * const result = await validateMagicLink(token);
@@ -186,12 +187,11 @@ export async function validateMagicLink(token: string): Promise<ValidationResult
       }
     };
   } catch (err) {
+    // Still fails closed (callers turn this into a 500, never a booking), but
+    // no longer reports a database outage as NOT_FOUND: customers were told
+    // their valid link was "invalid" whenever Neon was unreachable.
     console.error('Failed to validate magic link:', err);
-    // Return NOT_FOUND on error (fail closed)
-    return {
-      valid: false,
-      error: 'NOT_FOUND'
-    };
+    throw err;
   }
 }
 

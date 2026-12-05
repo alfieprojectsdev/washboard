@@ -111,6 +111,15 @@ export async function GET(request: NextRequest) {
     const countResult = await db.query(countQuery, countParams);
     const total = parseInt(countResult.rows[0].total);
 
+    // Per-status counts for the dashboard tabs, so every tab shows its number
+    // and not only the one being viewed.
+    const countsResult = await db.query(
+      'SELECT status, COUNT(*)::int AS n FROM bookings WHERE branch_code = $1 GROUP BY status',
+      [branchCode]
+    );
+    const counts: Record<string, number> = { queued: 0, in_service: 0, done: 0, cancelled: 0 };
+    for (const row of countsResult.rows) counts[row.status] = row.n;
+
     // 9. Calculate estimated wait times for queued bookings
     const branchResult = await db.query(
       'SELECT avg_service_minutes FROM branches WHERE branch_code = $1',
@@ -146,6 +155,7 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         bookings,
+        counts,
         pagination: {
           total,
           limit,

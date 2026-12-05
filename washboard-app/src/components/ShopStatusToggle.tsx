@@ -11,10 +11,9 @@ interface ShopStatus {
 
 interface ShopStatusToggleProps {
   shopStatus: ShopStatus | null;
-  onUpdate: (
-    isOpen: boolean,
-    reason?: string
-  ) => Promise<{ success: boolean; error?: string }>;
+  /** e.g. "3 waiting · 1 in service · about 60 min for a new car" */
+  summary?: string;
+  onUpdate: (isOpen: boolean, reason?: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const CLOSURE_REASONS = [
@@ -28,129 +27,103 @@ const CLOSURE_REASONS = [
   'Holiday / Special event',
 ];
 
-export default function ShopStatusToggle({
-  shopStatus,
-  onUpdate,
-}: ShopStatusToggleProps) {
+const button =
+  'h-11 rounded-xl border px-4 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60';
+
+export default function ShopStatusToggle({ shopStatus, summary, onUpdate }: ShopStatusToggleProps) {
   const [showReasonModal, setShowReasonModal] = useState(false);
   const [selectedReason, setSelectedReason] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
-
-  const handleToggle = () => {
-    if (!shopStatus) return;
-
-    if (shopStatus.isOpen) {
-      // Closing - show reason modal
-      setShowReasonModal(true);
-    } else {
-      // Reopening - no reason needed
-      handleUpdateStatus(true);
-    }
-  };
+  const [error, setError] = useState('');
 
   const handleUpdateStatus = async (isOpen: boolean, reason?: string) => {
     setIsUpdating(true);
-
+    setError('');
     const result = await onUpdate(isOpen, reason);
-
-    if (!result.success) {
-      alert(`Failed to update shop status: ${result.error}`);
-    }
-
     setIsUpdating(false);
+    if (!result.success) {
+      setError(result.error || "Couldn't change the shop status. Try again.");
+      return;
+    }
     setShowReasonModal(false);
     setSelectedReason('');
   };
 
-  const handleCloseShop = () => {
-    if (!selectedReason) {
-      alert('Please select a closure reason');
-      return;
-    }
-
-    handleUpdateStatus(false, selectedReason);
-  };
-
   if (!shopStatus) {
     return (
-      <div className="bg-gray-100 rounded-lg p-4">
-        <p className="text-gray-700">Loading shop status...</p>
-      </div>
+      <div className="rounded-2xl border border-line bg-white px-5 py-4 text-muted">Checking the shop status…</div>
     );
   }
+
+  const updated = new Date(shopStatus.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (
     <>
       <div
-        className={`rounded-lg border-2 p-6 ${
-          shopStatus.isOpen
-            ? 'bg-green-50 border-green-500'
-            : 'bg-red-50 border-red-500'
+        className={`flex min-w-0 flex-[999_1_520px] flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-5 py-4 ${
+          shopStatus.isOpen ? 'border-line bg-white' : 'border-warn-line bg-warn-bg'
         }`}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-4 h-4 rounded-full ${
-                  shopStatus.isOpen ? 'bg-green-500' : 'bg-red-500'
-                } animate-pulse`}
-              ></div>
-              <h2 className="text-xl font-bold text-gray-900">
-                {shopStatus.isOpen
-                  ? '🟢 Shop Open - Accepting Bookings'
-                  : '🔴 Shop Closed - Not Accepting Bookings'}
-              </h2>
-            </div>
-
-            {!shopStatus.isOpen && shopStatus.reason && (
-              <div className="mt-3 ml-7">
-                <p className="text-sm font-medium text-gray-700">Reason:</p>
-                <p className="text-sm text-gray-600">{shopStatus.reason}</p>
-              </div>
-            )}
-
-            <div className="mt-3 ml-7 text-xs text-gray-700">
-              Last updated: {new Date(shopStatus.updatedAt).toLocaleString()}
-              {shopStatus.updatedByName && ` by ${shopStatus.updatedByName}`}
-            </div>
-          </div>
-
-          <button
-            onClick={handleToggle}
-            disabled={isUpdating}
-            className={`px-6 py-3 rounded-lg font-semibold text-white transition disabled:opacity-50 ${
-              shopStatus.isOpen
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-green-600 hover:bg-green-700'
-            }`}
+        <div className="flex flex-col gap-0.5">
+          <span
+            className={`flex items-center gap-2 font-semibold ${shopStatus.isOpen ? 'text-ok-ink' : 'text-warn-ink'}`}
           >
-            {isUpdating
-              ? 'Updating...'
-              : shopStatus.isOpen
-              ? 'Close Shop'
-              : 'Reopen Shop'}
-          </button>
+            <span
+              className={`h-3 w-3 rounded-full ${shopStatus.isOpen ? 'bg-ok-dot' : 'bg-[#c2410c]'}`}
+              aria-hidden="true"
+            />
+            {shopStatus.isOpen ? 'Open · taking bookings' : `Closed · ${shopStatus.reason || 'no reason given'}`}
+          </span>
+          <span className={`text-[13px] ${shopStatus.isOpen ? 'text-muted' : 'text-warn-text'}`}>
+            {shopStatus.isOpen
+              ? summary
+              : `Since ${updated}${shopStatus.updatedByName ? ` (${shopStatus.updatedByName})` : ''}. Customers with a link see why, and their link keeps working.`}
+          </span>
         </div>
+        {error && !showReasonModal && (
+          <span role="alert" className="text-sm text-danger">
+            {error}
+          </span>
+        )}
+        {shopStatus.isOpen ? (
+          <button
+            type="button"
+            onClick={() => setShowReasonModal(true)}
+            disabled={isUpdating}
+            className={`${button} ml-auto border-line-strong bg-white text-ink hover:bg-canvas`}
+          >
+            Close shop…
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleUpdateStatus(true)}
+            disabled={isUpdating}
+            className={`${button} ml-auto border-transparent bg-ok-dot text-white hover:bg-ok-ink`}
+          >
+            {isUpdating ? 'Reopening…' : 'Reopen shop'}
+          </button>
+        )}
       </div>
 
-      {/* Closure Reason Modal */}
       {showReasonModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="close-shop-title" className="w-full max-w-md rounded-2xl bg-white shadow-xl">
             <div className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Close Shop
+              <h3 id="close-shop-title" className="font-display text-xl font-bold text-ink">
+                Close the shop
               </h3>
-              <p className="text-sm text-gray-600 mb-4">
-                Please select a reason for closing the shop:
+              <p className="mt-1 text-sm text-muted">
+                New bookings stop. Customers who open a link see the reason, and their link still works when you reopen.
               </p>
-
-              <div className="space-y-2 mb-6">
+              <fieldset className="mt-4 flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-semibold text-ink">Why?</legend>
                 {CLOSURE_REASONS.map((reason) => (
                   <label
                     key={reason}
-                    className="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${
+                      selectedReason === reason ? 'border-brand bg-brand-tint text-brand-ink' : 'border-line text-ink hover:bg-canvas'
+                    }`}
                   >
                     <input
                       type="radio"
@@ -158,31 +131,39 @@ export default function ShopStatusToggle({
                       value={reason}
                       checked={selectedReason === reason}
                       onChange={(e) => setSelectedReason(e.target.value)}
-                      className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                      className="h-4 w-4 accent-brand"
                     />
-                    <span className="ml-3 text-sm text-gray-700">{reason}</span>
+                    {reason}
                   </label>
                 ))}
-              </div>
-
-              <div className="flex gap-3">
+              </fieldset>
+              {error && (
+                <p role="alert" className="mt-3 text-sm text-danger">
+                  {error}
+                </p>
+              )}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button
-                  onClick={handleCloseShop}
+                  type="button"
+                  onClick={() => handleUpdateStatus(false, selectedReason)}
                   disabled={!selectedReason || isUpdating}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium"
+                  className={`${button} border-transparent bg-danger text-white hover:bg-red-800`}
                 >
-                  {isUpdating ? 'Closing...' : 'Confirm Close'}
+                  {isUpdating ? 'Closing…' : 'Close shop'}
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setShowReasonModal(false);
                     setSelectedReason('');
+                    setError('');
                   }}
                   disabled={isUpdating}
-                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium"
+                  className={`${button} border-line-strong bg-white text-ink hover:bg-canvas`}
                 >
-                  Cancel
+                  Keep open
                 </button>
+                {!selectedReason && <span className="text-[13px] text-muted">Pick a reason first.</span>}
               </div>
             </div>
           </div>

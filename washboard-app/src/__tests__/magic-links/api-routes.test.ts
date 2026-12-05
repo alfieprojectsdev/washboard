@@ -410,6 +410,51 @@ describe('Magic Link API Routes', () => {
         expect(data.data.link.customerName).toBe('Bob Johnson');
         expect(data.data.link.customerMessenger).toBe('https://m.me/bobjohnson');
       });
+
+      it('says whether the shop is open and how long the queue is', async () => {
+        const token = await generateTestMagicLink();
+        await db.query(
+          `INSERT INTO shop_status (branch_code, is_open, reason) VALUES ($1, false, 'Water supply issue')
+           ON CONFLICT (branch_code) DO UPDATE SET is_open = false, reason = EXCLUDED.reason`,
+          [TEST_BRANCH_CODE]
+        );
+        try {
+          const response = await validateHandler(
+            createMockRequest('http://localhost:3000/api/magic-links/validate', { token })
+          );
+          const { data } = await response.json();
+          const active = await db.query(
+            `SELECT COUNT(*)::int AS n FROM bookings WHERE branch_code = $1 AND status IN ('queued', 'in_service')`,
+            [TEST_BRANCH_CODE]
+          );
+
+          expect(data.valid).toBe(true);
+          expect(data.shop).toMatchObject({ isOpen: false, reason: 'Water supply issue' });
+          expect(data.shop.since).toBeTruthy();
+          expect(data.queue.ahead).toBe(active.rows[0].n);
+          expect(typeof data.queue.waitMinutes).toBe('number');
+          expect(new Date(data.expiresAt).getTime()).toBeGreaterThan(Date.now());
+          expect(data.branchName).toBeTruthy();
+        } finally {
+          await db.query(`UPDATE shop_status SET is_open = true, reason = NULL WHERE branch_code = $1`, [
+            TEST_BRANCH_CODE,
+          ]);
+        }
+      });
+
+      it('answers 500, not "invalid link", when the database is unreachable', async () => {
+        // Customers were told their valid link was "invalid" whenever Neon was down.
+        const spy = vi.spyOn(db, 'query').mockRejectedValueOnce(new Error('connection refused'));
+        try {
+          const response = await validateHandler(
+            createMockRequest('http://localhost:3000/api/magic-links/validate', { token: 'a'.repeat(128) })
+          );
+          expect(response.status).toBe(500);
+          expect((await response.json()).code).toBe('SERVER_ERROR');
+        } finally {
+          spy.mockRestore();
+        }
+      });
     });
 
     describe('Invalid Cases', () => {
