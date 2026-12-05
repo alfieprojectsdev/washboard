@@ -87,6 +87,9 @@ Washboard is a **browser-based queue management system** that replaces your pape
    
    ⚠️ **Keep these safe!** Anyone with these can access your queue.
 
+![The login page: branch code, username, password](images/guide/01-login.png)
+
+
 ### Your account and your staff's accounts
 
 There is no public sign-up page. Nobody can make an account without you.
@@ -95,6 +98,9 @@ Your own account is an **admin** account. If you had an account before
 September 2026, your developer switches it to admin for you; if you had none,
 your developer gives you a setup code to create it at `/signup`.
 
+![Setting up the owner account with the setup code](images/guide/02-owner-setup.png)
+
+
 Everyone else joins from an **invite link** that you create on the Staff page
 (see [Staff Accounts](#staff-accounts)). They pick their own username and
 password, so you never have to know or pass on anyone's password. Give each
@@ -102,6 +108,9 @@ person their own invite rather than sharing one login: you can then remove one
 person's access without changing everyone's password.
 
 ### What You'll See
+
+![The receptionist dashboard: shop status at the top, the queue below with Start, Cancel and Move buttons](images/guide/08-dashboard-queue.png)
+
 
 After logging in, you'll see the **Dashboard** with:
 
@@ -131,6 +140,9 @@ After logging in, you'll see the **Dashboard** with:
 4. **Show QR Code** to customer to scan with their phone
 5. *OR* Click **"📋 Copy"** and send link via Messenger
 
+![A generated booking link with its QR code and Copy button](images/guide/05-magic-link.png)
+
+
 **What happens next:**
 - Customer opens link on their phone
 - They see a form to fill in:
@@ -142,6 +154,12 @@ After logging in, you'll see the **Dashboard** with:
   - Notes (optional)
 - They click "Submit Booking"
 - **Booking appears in your queue automatically!**
+
+<p>
+  <img src="images/guide/06-booking-form.png" width="240" alt="The booking form on a customer's phone">
+  <img src="images/guide/07-queue-status.png" width="240" alt="The customer's live queue page: position and estimated wait">
+</p>
+
 
 ### Managing the Queue
 
@@ -182,6 +200,9 @@ for it in Messenger instead.
 - Cars currently being washed
 - **Action:** Click **"Complete"** when done
 
+![The In service tab with one car being washed and a Complete button](images/guide/11-in-service.png)
+
+
 #### **Done Tab**
 - Completed bookings (history)
 - No actions needed
@@ -204,6 +225,9 @@ for it in Messenger instead.
    - Holiday / Special event
 3. Click **"Confirm Close"**
 
+![The Close Shop dialog with a list of reasons](images/guide/10-close-shop.png)
+
+
 **Result:** New bookings are blocked. Existing queue remains visible.
 
 ---
@@ -223,10 +247,16 @@ Receptionists don't; they can only change their own password.
 4. Click **Create invite link**
 5. Send the link by Messenger or SMS, or let them scan the QR code
 
+![The Staff page after creating an invite: the link, its QR code and the list of accounts](images/guide/03-staff-invite.png)
+
+
 The link works once and expires after 7 days. It's shown only once, so send
 it straight away; if you lose it, revoke it and create a new one. When they
 open it they choose a username and a password of at least 12 characters, and
 they're logged in.
+
+<img src="images/guide/04-invite-signup.png" width="260" alt="The invite page on a phone: choose a username and password">
+
 
 Unused invites are listed under **Waiting to be used**. Click **Revoke** on
 any you no longer need, for example if you sent one to the wrong person.
@@ -236,6 +266,9 @@ any you no longer need, for example if you sent one to the wrong person.
 1. Click **👥 Staff**
 2. Find them under **Accounts** and click **Reset password**
 3. Send them the link that appears
+
+![A one-time reset link shown on the Staff page](images/guide/12-staff-reset.png)
+
 
 The link works once, for 24 hours. They choose a new password, and any other
 phone or computer they were logged in on is logged out. You never see their
@@ -257,6 +290,9 @@ keep you from locking yourself out:
 - The last active admin can't be removed or made a receptionist.
 
 ### Changing your own password
+
+![The Account page with the Change password form](images/guide/13-account.png)
+
 
 Click **Account** in the top navigation, then fill in **Change password**.
 This works for everyone, not only admins. Your other devices are logged out.
@@ -284,6 +320,9 @@ This works for everyone, not only admins. Your other devices are logged out.
 3. Select reason: "Customer no-show"
 4. Click **"Confirm"**
 5. Queue automatically reorders
+
+![Cancelling a booking: pick a reason, then Confirm](images/guide/09-cancel-reason.png)
+
 
 ### Scenario 3: Rush Hour - Full Queue
 
@@ -357,6 +396,9 @@ name, or ask your developer if there's no other admin.
 
 ### "Customer can't access magic link"
 
+<img src="images/guide/15-link-used.png" width="260" alt="What a customer sees when they open a link that was already used">
+
+
 **Check:**
 - ✓ Link was copied completely? (very long URL)
 - ✓ Link hasn't expired? (valid for 24 hours)
@@ -403,6 +445,12 @@ Staff page, and remove their access on their last day.
 
 ### For Your Customers
 
+Every page has a **Feedback** button (bottom right). Customers and staff can
+use it to report a problem or suggest something; the developer reads it.
+
+<img src="images/guide/14-feedback.png" width="260" alt="The Feedback dialog on a customer's phone">
+
+
 **Promote the new system:**
 - "We now accept online bookings!"
 - "Scan QR code to join queue from anywhere"
@@ -431,6 +479,12 @@ Staff page, and remove their access on their last day.
 - ✅ Suggest improvements based on usage
 
 ### Security Reminders
+
+Washboard's privacy notice is at `/privacy` (linked from the login page and
+the booking form). It says what's stored about customers and staff, and for
+how long, so you can answer customers who ask.
+
+<img src="images/guide/16-privacy.png" width="260" alt="The privacy notice on a phone">
 
 **DO:**
 - ✅ Logout when leaving your device unattended
