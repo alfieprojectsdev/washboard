@@ -30,6 +30,9 @@ async function createBooking(status: string, position: number) {
   return { id: String(booking.rows[0].id), token };
 }
 
+const setShop = (isOpen: boolean, reason: string | null) =>
+  db.query(`UPDATE shop_status SET is_open = $1, reason = $2 WHERE branch_code = 'MAIN'`, [isOpen, reason]);
+
 function get(id: string, token?: string) {
   const url = new URL(`http://localhost:3000/api/bookings/${id}/status`);
   if (token) url.searchParams.set('token', token);
@@ -41,6 +44,44 @@ describe('GET /api/bookings/:id/status', () => {
     await db.query('DELETE FROM bookings');
     await db.query('DELETE FROM customer_magic_links');
     await db.query(`UPDATE branches SET avg_service_minutes = 20 WHERE branch_code = 'MAIN'`);
+    await setShop(true, null);
+  });
+
+  it('tells a waiting customer when the shop closes, why, and when it reopens', async () => {
+    const { id, token } = await createBooking('queued', 2);
+    const shop = async () => (await (await get(id, token)).json()).shop;
+    expect(await shop()).toEqual({ isOpen: true, reason: null });
+
+    await setShop(false, 'Water supply issue');
+    expect(await (await get(id, token)).json()).toMatchObject({
+      status: 'queued',
+      position: 2,
+      shop: { isOpen: false, reason: 'Water supply issue' },
+    });
+
+    await setShop(true, null);
+    expect(await shop()).toEqual({ isOpen: true, reason: null });
+  });
+
+  it('does not call the shop closed when staff only stopped new bookings', async () => {
+    await setShop(false, 'Full queue / No available slots');
+    const { id, token } = await createBooking('queued', 2);
+    expect(await (await get(id, token)).json()).toMatchObject({
+      shop: { isOpen: true, reason: null },
+      estimatedWaitMinutes: 20,
+    });
+  });
+
+  it("only looks at the booking's own branch", async () => {
+    await db.query(
+      `INSERT INTO branches (branch_code, branch_name) VALUES ('OTHER', 'Other') ON CONFLICT (branch_code) DO NOTHING`
+    );
+    await db.query(
+      `INSERT INTO shop_status (branch_code, is_open, reason) VALUES ('OTHER', FALSE, 'Holiday')
+       ON CONFLICT (branch_code) DO UPDATE SET is_open = FALSE, reason = 'Holiday'`
+    );
+    const { id, token } = await createBooking('queued', 1);
+    expect((await (await get(id, token)).json()).shop).toEqual({ isOpen: true, reason: null });
   });
 
   it('returns position and estimated wait for a queued booking', async () => {

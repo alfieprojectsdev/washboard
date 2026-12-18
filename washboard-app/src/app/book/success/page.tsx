@@ -11,6 +11,8 @@ interface QueueStatus {
   completed?: boolean;
   cancelled?: boolean;
   estimatedWaitMinutes?: number;
+  /** Sent while queued. */
+  shop?: { isOpen: boolean; reason: string | null };
   booking?: {
     plate: string;
     vehicleMake: string;
@@ -152,6 +154,7 @@ function BookingSuccessContent() {
   const ahead = Math.max(position - 1, 0);
   const wait = queueStatus?.estimatedWaitMinutes;
   const booking = queueStatus?.booking;
+  const shopClosed = status === 'queued' && queueStatus?.shop?.isOpen === false;
 
   const headerRight =
     feed === 'paused' ? (
@@ -162,28 +165,22 @@ function BookingSuccessContent() {
       <Pill tone="ok">Live</Pill>
     ) : null;
 
-  const details = (
+  // No booking number here: staff never see it, and next to the place in the
+  // queue it reads as a second, different place.
+  const details = booking && (
     <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white px-4.5 py-4">
-      {booking && (
-        <div className="flex justify-between gap-4 text-sm">
-          <span className="text-muted">Car</span>
-          <span className="text-right font-semibold">
-            {booking.vehicleMake} {booking.vehicleModel} · {booking.plate}
-          </span>
-        </div>
-      )}
       <div className="flex justify-between gap-4 text-sm">
-        <span className="text-muted">Booking</span>
-        <span className="font-semibold">#{bookingId}</span>
+        <span className="text-muted">Car</span>
+        <span className="text-right font-semibold">
+          {booking.vehicleMake} {booking.vehicleModel} · {booking.plate}
+        </span>
       </div>
-      {booking && (
-        <div className="flex justify-between gap-4 text-sm">
-          <span className="text-muted">Messenger</span>
-          <span className="text-right font-semibold">
-            {booking.hasMessenger ? 'Staff will message you' : 'Not given'}
-          </span>
-        </div>
-      )}
+      <div className="flex justify-between gap-4 text-sm">
+        <span className="text-muted">Messenger</span>
+        <span className="text-right font-semibold">
+          {booking.hasMessenger ? 'Staff will message you' : 'Not given'}
+        </span>
+      </div>
     </div>
   );
 
@@ -219,7 +216,8 @@ function BookingSuccessContent() {
         <span className="text-base font-semibold">
           {ahead === 0 ? "You're next" : `${plural(ahead, 'car')} ahead of you`}
         </span>
-        {wait !== undefined && wait > 0 && <span className="text-[15px] text-slate-700">{aboutMinutes(wait)}</span>}
+        {/* A closed shop isn't washing, so the estimate would be wrong. */}
+        {!shopClosed && wait !== undefined && wait > 0 && <span className="text-[15px] text-slate-700">{aboutMinutes(wait)}</span>}
       </div>
     );
   }
@@ -239,6 +237,20 @@ function BookingSuccessContent() {
       {feed === 'offline' && (
         <div className="rounded-2xl border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn-ink" role="status">
           Can&apos;t reach the queue right now. Still trying every 10 seconds{ago ? `; last update ${ago}` : ''}.
+        </div>
+      )}
+
+      {shopClosed && (
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-warn-line bg-warn-bg px-4 py-3.5" role="status">
+          <span className="text-base font-semibold text-warn-ink">The shop is closed right now</span>
+          {queueStatus?.shop?.reason && (
+            <span className="text-[15px] text-warn-ink">
+              <strong>Reason:</strong> {queueStatus.shop.reason}
+            </span>
+          )}
+          <span className="text-sm leading-relaxed text-warn-text">
+            You&apos;re still in the queue. This message goes away by itself when the shop reopens.
+          </span>
         </div>
       )}
 

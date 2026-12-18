@@ -77,7 +77,7 @@ export default function ShopStatusToggle({ shopStatus, summary, onUpdate }: Shop
           <span className={`text-[13px] ${shopStatus.isOpen ? 'text-muted' : 'text-warn-text'}`}>
             {shopStatus.isOpen
               ? summary
-              : `Since ${updated}${shopStatus.updatedByName ? ` (${shopStatus.updatedByName})` : ''}. Customers with a link see why, and their link keeps working.`}
+              : `Since ${updated}${shopStatus.updatedByName ? ` (${shopStatus.updatedByName})` : ''}. New customers see why. Links and places in the queue are kept.`}
           </span>
         </div>
         {error && !showReasonModal && (
@@ -114,7 +114,7 @@ export default function ShopStatusToggle({ shopStatus, summary, onUpdate }: Shop
                 Close the shop
               </h3>
               <p className="mt-1 text-sm text-muted">
-                New bookings stop. Customers who open a link see the reason, and their link still works when you reopen.
+                New bookings stop, and customers see the reason. Links and places in the queue are kept. Pick “Full queue” if you’re still washing: customers already waiting won’t be told you’re closed.
               </p>
               <fieldset className="mt-4 flex flex-col gap-2">
                 <legend className="mb-2 text-sm font-semibold text-ink">Why?</legend>

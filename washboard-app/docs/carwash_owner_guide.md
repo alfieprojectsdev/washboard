@@ -182,7 +182,9 @@ any browser.
 
 If the shop is closed when they open the link, they see **Closed right now**
 with your reason, and that their link still works. The page checks every
-minute and turns into the booking form by itself when you reopen.
+minute and turns into the booking form by itself when you reopen. If you close
+while they're filling in the form, it switches within a minute and keeps what
+they typed.
 
 <p>
   <img src="images/guide/06-booking-form.png" width="240" alt="The booking form on a customer's phone">
@@ -260,7 +262,9 @@ in Messenger instead.
 
 **Result:** New bookings are blocked. Existing queue remains visible.
 Customers who open a link see your reason, and their link still works when
-you reopen.
+you reopen. Customers already waiting see it on their queue page within about
+10 seconds, and keep their place. The exception is **Full queue / No available
+slots**: that only stops new bookings, so waiting customers see no change.
 
 ---
 
@@ -383,7 +387,8 @@ This works for everyone, not only admins. Your other devices are logged out.
 **Solution:**
 1. Click **Close shop…**
 2. Pick "Power outage" or "Water supply issue"
-3. **Contact customers**: click **Message** on each card
+3. Customers with their queue page open see the reason within about 10
+   seconds. **Contact the others**: click **Message** on each card
    (only customers who left a Messenger link have one)
 4. If you can't wash the cars already in the queue, cancel each booking
    with reason "Shop closed unexpectedly"

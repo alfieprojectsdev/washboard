@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 
 /**
+ * Staff pick this to stop new bookings while they keep washing (see
+ * ShopStatusToggle). Someone who already has a place isn't affected, so their
+ * page must not say the shop is closed.
+ */
+const FULL_QUEUE = 'Full queue / No available slots';
+
+/**
  * GET /api/bookings/:id/status?token=<magic link token>
  *
  * Public queue status for the customer's "you're in the queue" page, polled
@@ -17,6 +24,7 @@ import db from '@/lib/db';
  * timed out.
  *
  * 200 { status, position, inService, estimatedWaitMinutes?, completed?, cancelled?,
+ *       shop?: { isOpen, reason } (queued only; a "full queue" closure counts as open here),
  *       booking: { plate, vehicleMake, vehicleModel, branchName, hasMessenger } }
  * 400 invalid id/token | 404 not found (or token does not match) | 500
  */
@@ -36,10 +44,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const result = await db.query(
       `SELECT b.status, b.position, b.created_at, b.plate, b.vehicle_make, b.vehicle_model,
               b.customer_messenger IS NOT NULL AS has_messenger,
-              br.avg_service_minutes, br.branch_name
+              br.avg_service_minutes, br.branch_name, ss.is_open, ss.reason
        FROM bookings b
        JOIN branches br ON b.branch_code = br.branch_code
        JOIN customer_magic_links ml ON ml.id = b.magic_link_id
+       LEFT JOIN shop_status ss ON ss.branch_code = b.branch_code
        WHERE b.id = $1 AND ml.token = $2`,
       [bookingId, token]
     );
@@ -62,7 +71,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     };
 
     switch (booking.status) {
-      case 'queued':
+      case 'queued': {
+        // No shop_status row: nobody closed the shop, so don't say they did.
+        const closed = booking.is_open === false && booking.reason !== FULL_QUEUE;
         return NextResponse.json(
           {
             status: 'queued',
@@ -70,10 +81,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             inService: false,
             estimatedWaitMinutes: Math.max(booking.position - 1, 0) * booking.avg_service_minutes,
             queuedAt: booking.created_at,
+            shop: { isOpen: !closed, reason: closed ? booking.reason : null },
             ...details,
           },
           { headers }
         );
+      }
       case 'in_service':
         return NextResponse.json(
           { status: 'in_service', position: null, inService: true, estimatedWaitMinutes: 0, ...details },
