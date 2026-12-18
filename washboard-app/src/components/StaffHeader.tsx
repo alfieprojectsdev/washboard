@@ -2,17 +2,25 @@
 
 import Link from 'next/link';
 import { DropIcon } from '@/components/customer/CustomerShell';
+import BranchPicker from '@/components/BranchPicker';
+import { isBranchAdmin, isPlatformAdmin, roleLabel } from '@/lib/auth/roles';
 
-type Section = 'queue' | 'links' | 'staff' | 'account';
+type Section = 'queue' | 'links' | 'staff' | 'branches' | 'account';
 
-/** Top bar for the staff pages: branch, who is logged in, and the sections. */
+/**
+ * Top bar for the staff pages: branch, who is logged in, and the sections.
+ * For a platform admin the branch name is a picker for the working branch.
+ */
 export default function StaffHeader({
   branchName,
+  branchCode,
   userName,
   role,
   current,
 }: {
   branchName: string;
+  /** The working branch's code, for a platform admin's branch picker. */
+  branchCode?: string;
   userName: string;
   role: string;
   current: Section;
@@ -26,7 +34,8 @@ export default function StaffHeader({
   const items: { key: Section; href: string; label: string }[] = [
     { key: 'queue', href: '/dashboard', label: 'Queue' },
     { key: 'links', href: '/dashboard/magic-links', label: 'Booking links' },
-    ...(role === 'admin' ? [{ key: 'staff' as const, href: '/dashboard/staff', label: 'Staff' }] : []),
+    ...(isBranchAdmin({ role }) ? [{ key: 'staff' as const, href: '/dashboard/staff', label: 'Staff' }] : []),
+    ...(isPlatformAdmin({ role }) ? [{ key: 'branches' as const, href: '/dashboard/branches', label: 'Branches' }] : []),
     { key: 'account', href: '/dashboard/account', label: 'Account' },
   ];
 
@@ -38,9 +47,13 @@ export default function StaffHeader({
         <div className="flex items-center gap-2.5">
           <DropIcon />
           <div className="flex flex-col">
-            <span className="font-display text-lg font-bold leading-tight text-ink">{branchName}</span>
+            {isPlatformAdmin({ role }) && branchCode ? (
+              <BranchPicker branchName={branchName} branchCode={branchCode} />
+            ) : (
+              <span className="font-display text-lg font-bold leading-tight text-ink">{branchName}</span>
+            )}
             <span className="text-[13px] text-muted">
-              {userName} · {role}
+              {userName} · {roleLabel(role)}
             </span>
           </div>
         </div>

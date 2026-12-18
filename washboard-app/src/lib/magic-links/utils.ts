@@ -29,7 +29,7 @@ export interface MagicLink {
  */
 export interface ValidationResult {
   valid: boolean;
-  error?: 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED';
+  error?: 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED' | 'BRANCH_INACTIVE';
   link?: {
     id: number;
     branchCode: string;
@@ -142,9 +142,11 @@ export async function generateMagicLink(data: MagicLinkData): Promise<MagicLink>
 export async function validateMagicLink(token: string): Promise<ValidationResult> {
   try {
     const result = await db.query(
-      `SELECT id, branch_code, customer_name, customer_messenger, expires_at, used_at
-       FROM customer_magic_links
-       WHERE token = $1`,
+      `SELECT ml.id, ml.branch_code, ml.customer_name, ml.customer_messenger, ml.expires_at, ml.used_at,
+              b.is_active
+       FROM customer_magic_links ml
+       JOIN branches b ON b.branch_code = ml.branch_code
+       WHERE ml.token = $1`,
       [token]
     );
 
@@ -173,6 +175,14 @@ export async function validateMagicLink(token: string): Promise<ValidationResult
       return {
         valid: false,
         error: 'EXPIRED'
+      };
+    }
+
+    // The branch was deactivated by a platform admin
+    if (row.is_active === false) {
+      return {
+        valid: false,
+        error: 'BRANCH_INACTIVE'
       };
     }
 

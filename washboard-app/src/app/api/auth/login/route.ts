@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcrypt';
 import db from '@/lib/db';
 import { applyRateLimit, loginLimiter } from '@/lib/auth/rate-limit';
-import { SessionData, cleanupExpiredSessions, startSession } from '@/lib/auth/session';
+import { SessionData, cleanupExpiredSessions, defaultBranchCode, startSession } from '@/lib/auth/session';
 
 /**
  * POST /api/auth/login
@@ -58,12 +58,20 @@ export async function POST(request: NextRequest) {
     const normalizedBranchCode = branch_code.toUpperCase().trim();
     const normalizedUsername = username.toLowerCase().trim();
 
-    // P0 Security: Correct index order (branch_code, username)
-    // Fetch user from database
+    // One query, one bcrypt compare: the branch account with this username,
+    // or else a platform admin with it (they belong to no branch and may type
+    // any branch code). A branch account wins a name clash, so a platform
+    // admin's access always needs the platform admin's own password. Staff of
+    // a deactivated branch can't log in.
     const result = await db.query(
-      `SELECT user_id, branch_code, username, password_hash, name, email, role
-       FROM users
-       WHERE branch_code = $1 AND username = $2 AND disabled_at IS NULL`,
+      `SELECT u.user_id, u.branch_code, u.username, u.password_hash, u.name, u.email, u.role
+       FROM users u
+       LEFT JOIN branches b ON b.branch_code = u.branch_code
+       WHERE u.username = $2 AND u.disabled_at IS NULL
+         AND (u.branch_code = $1 OR u.branch_code IS NULL)
+         AND (u.branch_code IS NULL OR b.is_active IS NOT FALSE)
+       ORDER BY u.branch_code IS NULL
+       LIMIT 1`,
       [normalizedBranchCode, normalizedUsername]
     );
 
@@ -87,10 +95,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A platform admin's working branch: the one they typed if it exists,
+    // otherwise the default.
+    let branchCode: string | null = user.branch_code;
+    if (branchCode === null) {
+      const typed = await db.query('SELECT 1 FROM branches WHERE branch_code = $1', [normalizedBranchCode]);
+      branchCode = typed.rows.length > 0 ? normalizedBranchCode : await defaultBranchCode();
+      if (!branchCode) {
+        return NextResponse.json({ error: 'There are no branches yet', code: 'NO_BRANCHES' }, { status: 503 });
+      }
+    }
+
     // Prepare user session data (exclude password_hash)
     const userData: SessionData = {
       userId: user.user_id,
-      branchCode: user.branch_code,
+      branchCode,
       username: user.username,
       name: user.name,
       email: user.email,

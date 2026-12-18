@@ -6,6 +6,7 @@ import db from '@/lib/db';
 import { applyRateLimit, signupLimiter } from '@/lib/auth/rate-limit';
 import { claimAccountToken } from '@/lib/auth/account-tokens';
 import { startSession, type SessionData } from '@/lib/auth/session';
+import { PLATFORM_ADMIN } from '@/lib/auth/roles';
 import { emailProblem, nameProblem, passwordProblem, usernameProblem } from '@/lib/auth/validation';
 
 /**
@@ -17,9 +18,10 @@ import { emailProblem, nameProblem, passwordProblem, usernameProblem } from '@/l
  * 1. Invite link: { invite_token, username, name, email?, password }.
  *    An admin created the link on the Staff page; it fixes the branch and
  *    role, works once and expires after 7 days.
- * 2. Owner setup: { setup_code, branch_code, username, name, email?, password }.
- *    Creates an admin account when setup_code matches OWNER_SETUP_CODE. The
- *    owner uses it once to create their own account, then deletes the
+ * 2. Owner setup: { setup_code, username, name, email?, password }.
+ *    Creates a platform admin (all branches, no branch of their own) when
+ *    setup_code matches OWNER_SETUP_CODE. The
+ *    platform admin uses it once to create their account, then deletes the
  *    variable; unset means this path is closed.
  *
  * Either way the new user is logged in straight away.
@@ -52,7 +54,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return fail('Invalid request body', 'VALIDATION_ERROR', 400);
   }
-  const { invite_token, setup_code, branch_code, username, password, name, email } = body;
+  const { invite_token, setup_code, username, password, name, email } = body;
   const viaInvite = typeof invite_token === 'string' && invite_token.length > 0;
 
   if (!viaInvite && !process.env.OWNER_SETUP_CODE) {
@@ -68,7 +70,7 @@ export async function POST(request: NextRequest) {
     return fail('Invalid setup code', 'INVALID_SETUP_CODE', 403);
   }
 
-  if (!username || !password || !name || (!viaInvite && !branch_code)) {
+  if (!username || !password || !name) {
     return fail('Missing required fields', 'VALIDATION_ERROR', 400);
   }
   const problem =
@@ -85,7 +87,6 @@ export async function POST(request: NextRequest) {
   const created = await createAccount({
     viaInvite,
     inviteToken: invite_token,
-    branchCode: String(branch_code ?? '').toUpperCase().trim(),
     username: (username as string).toLowerCase(),
     passwordHash,
     name: (name as string).trim(),
@@ -106,7 +107,6 @@ export async function POST(request: NextRequest) {
 async function createAccount(input: {
   viaInvite: boolean;
   inviteToken: unknown;
-  branchCode: string;
   username: string;
   passwordHash: string;
   name: string;
@@ -116,8 +116,8 @@ async function createAccount(input: {
   try {
     await client.query('BEGIN');
 
-    let branchCode = input.branchCode;
-    let role: 'receptionist' | 'admin' = 'admin';
+    let branchCode: string | null = null;
+    let role: 'receptionist' | 'admin' | 'platform_admin' = PLATFORM_ADMIN;
     let tokenId: number | null = null;
 
     if (input.viaInvite) {
@@ -129,12 +129,18 @@ async function createAccount(input: {
       branchCode = claim.branchCode;
       role = claim.role;
       tokenId = claim.id;
-    } else {
-      const branch = await client.query('SELECT 1 FROM branches WHERE branch_code = $1 AND is_active = TRUE', [branchCode]);
-      if (branch.rows.length === 0) {
-        await client.query('ROLLBACK');
-        return { error: fail('Invalid branch code', 'INVALID_BRANCH', 400) };
-      }
+    }
+
+    // Login tries the typed branch's account before a platform admin's, so
+    // keep the two sets of usernames apart: a platform admin's name is taken
+    // everywhere, and a new platform admin can't reuse any branch's name.
+    const clash = await client.query(
+      `SELECT 1 FROM users WHERE username = $1 AND (branch_code IS NULL OR $2::boolean)`,
+      [input.username, role === PLATFORM_ADMIN]
+    );
+    if (clash.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return { error: fail('That username is taken. Please choose another.', 'DUPLICATE_USERNAME', 409) };
     }
 
     const result = await client.query(
@@ -147,12 +153,25 @@ async function createAccount(input: {
     if (tokenId !== null) {
       await client.query('UPDATE account_tokens SET user_id = $1 WHERE id = $2', [row.user_id, tokenId]);
     }
+    // A new platform admin starts in the default branch.
+    const workingBranch =
+      row.branch_code ??
+      (
+        await client.query(
+          `SELECT branch_code FROM branches
+           ORDER BY branch_code = 'MAIN' DESC, is_active IS NOT FALSE DESC, branch_code LIMIT 1`
+        )
+      ).rows[0]?.branch_code;
+    if (!workingBranch) {
+      await client.query('ROLLBACK');
+      return { error: fail('There are no branches yet', 'NO_BRANCHES', 503) };
+    }
     await client.query('COMMIT');
 
     return {
       user: {
         userId: row.user_id,
-        branchCode: row.branch_code,
+        branchCode: workingBranch,
         username: row.username,
         name: row.name,
         email: row.email,

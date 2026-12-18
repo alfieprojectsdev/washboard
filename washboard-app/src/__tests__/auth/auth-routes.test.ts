@@ -52,7 +52,7 @@ describe('Authentication API Routes', () => {
   });
 
   describe('POST /api/auth/signup', () => {
-    it('should create a new receptionist user with valid data', async () => {
+    it('should create a platform admin with valid data', async () => {
       const requestBody = {
         setup_code: 'test-setup-code',
         branch_code: 'MAIN',
@@ -78,7 +78,7 @@ describe('Authentication API Routes', () => {
       expect(data.user).toBeDefined();
       expect(data.user.username).toBe('testuser');
       expect(data.user.branchCode).toBe('MAIN');
-      expect(data.user.role).toBe('admin'); // owner setup creates the shop admin
+      expect(data.user.role).toBe('platform_admin'); // owner setup creates a platform admin
       expect(data.user.password_hash).toBeUndefined(); // Should not expose hash
 
       // Verify password was hashed in database
@@ -185,7 +185,7 @@ describe('Authentication API Routes', () => {
       expect(data.code).toBe('INVALID_EMAIL');
     });
 
-    it('should reject signup with non-existent branch', async () => {
+    it('ignores a branch code: a platform admin belongs to no branch', async () => {
       const requestBody = {
         setup_code: 'test-setup-code',
         branch_code: 'NONEXISTENT',
@@ -202,8 +202,10 @@ describe('Authentication API Routes', () => {
       const response = await signupHandler(request);
       const data = await response.json();
 
-      expect(response.status).toBe(400);
-      expect(data.code).toBe('INVALID_BRANCH');
+      expect(response.status).toBe(201);
+      expect(data.user.branchCode).toBe('MAIN'); // working branch, not their own
+      const row = await db.query('SELECT branch_code FROM users WHERE username = $1', ['testuser4']);
+      expect(row.rows[0].branch_code).toBeNull();
     });
   });
 

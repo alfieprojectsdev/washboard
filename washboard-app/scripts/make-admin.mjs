@@ -5,31 +5,34 @@
 //
 //   DATABASE_URL=postgres://... node scripts/make-admin.mjs MAIN owner_username
 //
+// With --platform, the account becomes a platform admin instead: it leaves
+// the branch's staff list, manages every branch, and logs in with any branch
+// code. Its old bookings and links keep its name. (docs/PLATFORM_ADMIN.md)
+//
+//   DATABASE_URL=postgres://... node scripts/make-admin.mjs --platform MAIN username
+//
 // If the owner has forgotten their password too, a no-developer alternative
-// is to set OWNER_SETUP_CODE in Vercel, create a new admin at /signup, and
-// delete the variable again.
+// is to set OWNER_SETUP_CODE in Vercel, create a new platform admin at
+// /signup, and delete the variable again.
 import pg from 'pg';
+import { makeAdmin } from './make-admin-core.mjs';
 
-const [branch, username] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const platform = args.includes('--platform');
+const [branch, username] = args.filter((a) => a !== '--platform');
 if (!branch || !username || !process.env.DATABASE_URL) {
-  console.error('usage: DATABASE_URL=... node scripts/make-admin.mjs <BRANCH_CODE> <username>');
+  console.error('usage: DATABASE_URL=... node scripts/make-admin.mjs [--platform] <BRANCH_CODE> <username>');
   process.exit(1);
 }
 
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 try {
-  const result = await client.query(
-    `UPDATE users SET role = 'admin', disabled_at = NULL
-     WHERE branch_code = $1 AND username = $2
-     RETURNING name`,
-    [branch.toUpperCase(), username.toLowerCase()]
-  );
-  if (result.rows.length === 0) {
-    console.error(`No account @${username} in branch ${branch.toUpperCase()}.`);
+  const result = await makeAdmin(client, { branch, username, platform });
+  if (result.ok) console.log(result.message);
+  else {
+    console.error(result.message);
     process.exitCode = 1;
-  } else {
-    console.log(`${result.rows[0].name} (@${username}) is now an active admin of ${branch.toUpperCase()}.`);
   }
 } finally {
   await client.end();

@@ -91,6 +91,11 @@ export default function Privacy() {
         <h2 className={h2}>Who else sees it</h2>
         <ul className={list}>
           <li>
+            Bookings are seen by the staff of the branch you booked at, and by
+            the car wash&rsquo;s platform admins, who manage every branch. During
+            development, Washboard&rsquo;s developer is a platform admin.
+          </li>
+          <li>
             The app runs on Vercel and its database on Neon. Both store the data
             above on Washboard&rsquo;s behalf, and Vercel keeps standard request
             logs (page addresses and IP addresses) for a limited time.

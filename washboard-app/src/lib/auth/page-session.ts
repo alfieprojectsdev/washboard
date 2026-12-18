@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getUserBySessionId, SESSION_COOKIE_NAME, type SessionData } from './session';
+import { isBranchAdmin, isPlatformAdmin } from './roles';
 
 /** For server pages: the logged-in receptionist, or a redirect to /login. */
 export async function requirePageUser(): Promise<SessionData> {
@@ -15,7 +16,16 @@ export async function requirePageUser(): Promise<SessionData> {
 /** For admin-only server pages: the admin, or a redirect (to /login or /dashboard). */
 export async function requirePageAdmin(): Promise<SessionData> {
   const user = await requirePageUser();
-  if (user.role !== 'admin') {
+  if (!isBranchAdmin(user)) {
+    redirect('/dashboard');
+  }
+  return user;
+}
+
+/** For platform-admin-only server pages: the platform admin, or a redirect. */
+export async function requirePagePlatformAdmin(): Promise<SessionData> {
+  const user = await requirePageUser();
+  if (!isPlatformAdmin(user)) {
     redirect('/dashboard');
   }
   return user;

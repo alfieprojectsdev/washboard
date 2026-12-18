@@ -7,10 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Washboard is a car wash queue management system built with Next.js 16, PostgreSQL, and TypeScript. Receptionists hand customers single-use magic links (QR codes); customers book and watch their queue position.
 
 - Deployed at washboard.ithinkandicode.space (Vercel + Neon)
-- Accounts are invite-only. The shop owner (role `admin`) invites staff and
-  resets their passwords from `/dashboard/staff`; the first admin is created at
-  `/signup` with `OWNER_SETUP_CODE`
-- 214 tests, run against PGlite (real Postgres in WASM)
+- Accounts are invite-only. Roles: `receptionist`, `admin` (the shop owner;
+  invites staff and resets their passwords from `/dashboard/staff`) and
+  `platform_admin` (no branch of their own; creates and manages branches at
+  `/dashboard/branches` and works in one branch at a time). A platform admin
+  is created at `/signup` with `OWNER_SETUP_CODE` or by
+  `scripts/make-admin.mjs --platform`. Design: `docs/PLATFORM_ADMIN.md`
+- 231 tests, run against PGlite (real Postgres in WASM)
 - Audit findings, deploy runbook and tradeoffs: `docs/PRODUCTION_READINESS.md`
 
 ## Common Commands
@@ -118,7 +121,7 @@ customer_magic_links ← bookings (queue)
 
 - Queue invariant: active bookings (queued, in_service) in a branch hold positions 1..N with no gaps or duplicates. Every queue write runs in a transaction that first calls `lockBranchQueue()` (`src/lib/bookings/queue.ts`, a `FOR UPDATE` on the branch row).
 - Magic links are single-use because the submit route claims them with `UPDATE ... WHERE used_at IS NULL AND expires_at > NOW() RETURNING id`; a unique index on `bookings(magic_link_id)` backs this up. Never check-then-update in two statements.
-- The tenant (`branch_code`) always comes from the session, never from request input.
+- The tenant (`branch_code`) always comes from the session, never from request input. For a platform admin, `session.branchCode` is the working branch stored on their `sessions` row (`POST /api/session/branch` changes it); `users.branch_code` is NULL for them and only for them (CHECK `branch_matches_role`).
 - `updated_at` columns are maintained by triggers.
 
 ### Authentication & Session Management
@@ -133,9 +136,10 @@ customer_magic_links ← bookings (queue)
 **Staff accounts (migration 003):**
 - `account_tokens` holds invite and reset tokens, SHA-256 hashed. The raw token is shown once to the admin and travels in the URL fragment (`/signup#invite=…`, `/reset-password#token=…`), then in the POST body. Invites last 7 days, resets 24 hours.
 - Claim tokens with `claimAccountToken()` (one conditional `UPDATE … WHERE used_at IS NULL AND expires_at > NOW() RETURNING`), inside the transaction that uses them.
-- Staff changes (`PATCH /api/staff/:userId`) lock the branch row, then re-check that the actor is still an active admin. A branch always keeps one active admin (`LAST_ADMIN`), and nobody changes their own role or access.
+- Staff changes (`PATCH /api/staff/:userId`) lock the branch row, then re-check that the actor is still an active admin of that branch or a platform admin. A branch admin can't remove or demote the branch's last active admin (`LAST_ADMIN`); a platform admin can. Nobody changes their own role or access, and branch admins never see platform admins (staff queries filter on `branch_code`).
+- Deactivated branches (`branches.is_active = FALSE`): their staff can't log in and lose their sessions, and their booking, invite and reset links stop working. Platform admins can still open them. Branches are never deleted and codes never change.
 - A password reset or removal deletes the user's sessions; changing your own password deletes your other sessions.
-- Recovery when no admin can log in: `DATABASE_URL=... node scripts/make-admin.mjs MAIN <username>`.
+- Recovery when no admin can log in: `DATABASE_URL=... node scripts/make-admin.mjs MAIN <username>`. With `--platform` it turns that account into a platform admin.
 
 **Session Flow:**
 1. User logs in via `/api/auth/login`
@@ -164,6 +168,10 @@ customer_magic_links ← bookings (queue)
 **Admin Endpoints** (`requireAdmin()`, 403 for receptionists):
 - `GET /api/staff`, `POST /api/staff/invites`, `DELETE /api/staff/invites/:id`
 - `PATCH /api/staff/:userId`, `POST /api/staff/:userId/reset-link`
+
+**Platform admin endpoints** (`requirePlatformAdmin()`, 403 for everyone else):
+- `GET /api/branches`, `POST /api/branches`, `PATCH /api/branches/:code`
+- `POST /api/branches/:code/invites` (admin invite for any branch), `POST /api/session/branch`
 
 **Standard Response Format:**
 ```typescript
@@ -320,7 +328,7 @@ try {
 - `NEXT_PUBLIC_APP_URL` - canonical site URL for magic links (production)
 
 **Optional:**
-- `OWNER_SETUP_CODE` - lets someone create an admin account at `/signup`; set it only while creating the first owner, then delete it. Staff join through invite links whether or not it is set.
+- `OWNER_SETUP_CODE` - lets someone create a platform admin account at `/signup`; set it only while creating it, then delete it. Staff join through invite links whether or not it is set.
 - `FEEDBACK_WEBHOOK_URL` - Discord webhook for feedback notifications
 - `NEXT_PUBLIC_GOATCOUNTER_CODE` - Analytics tracking code
 
