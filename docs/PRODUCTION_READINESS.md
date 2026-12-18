@@ -40,7 +40,13 @@ are deleted whenever new feedback arrives.
 
 ### Reading feedback
 
-Run the viewer on your own machine (same design as patas's): newest first,
+Platform admins read it in the app: Dashboard → Feedback (`/dashboard/feedback`,
+added 2026-12-18). It is read-only, shows every branch, and uses the same
+queries as the local viewer below (`scripts/feedback-view.mjs`), behind the
+platform admin login, so reading feedback no longer needs the database
+password.
+
+The local viewer still works for anyone with database access. Run the viewer on your own machine (same design as patas's): newest first,
 tabs for problem / idea / other, search, and who sent each message (a staff
 account, or a customer on a booking page).
 

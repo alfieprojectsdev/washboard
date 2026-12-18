@@ -83,8 +83,9 @@ export default function Privacy() {
             If you send feedback, Washboard stores your message, the contact you
             chose to leave (if any), the page you were on (with any booking link
             removed), your browser type and, for staff, which account sent it.
-            Feedback is deleted after 180 days. It may also be forwarded to the
-            developer&rsquo;s private Discord channel.
+            Feedback is deleted after 180 days. The car wash&rsquo;s platform
+            admins can read it, including any contact you left, and it may also
+            be forwarded to the developer&rsquo;s private Discord channel.
           </li>
         </ul>
 
