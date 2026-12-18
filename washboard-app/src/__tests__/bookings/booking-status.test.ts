@@ -63,6 +63,15 @@ describe('GET /api/bookings/:id/status', () => {
     expect(await shop()).toEqual({ isOpen: true, reason: null });
   });
 
+  it('does not call the shop closed when staff only stopped new bookings', async () => {
+    await setShop(false, 'Full queue / No available slots');
+    const { id, token } = await createBooking('queued', 2);
+    expect(await (await get(id, token)).json()).toMatchObject({
+      shop: { isOpen: true, reason: null },
+      estimatedWaitMinutes: 20,
+    });
+  });
+
   it("only looks at the booking's own branch", async () => {
     await db.query(
       `INSERT INTO branches (branch_code, branch_name) VALUES ('OTHER', 'Other') ON CONFLICT (branch_code) DO NOTHING`

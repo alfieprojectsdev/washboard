@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 
 /**
+ * Staff pick this to stop new bookings while they keep washing (see
+ * ShopStatusToggle). Someone who already has a place isn't affected, so their
+ * page must not say the shop is closed.
+ */
+const FULL_QUEUE = 'Full queue / No available slots';
+
+/**
  * GET /api/bookings/:id/status?token=<magic link token>
  *
  * Public queue status for the customer's "you're in the queue" page, polled
@@ -17,7 +24,7 @@ import db from '@/lib/db';
  * timed out.
  *
  * 200 { status, position, inService, estimatedWaitMinutes?, completed?, cancelled?,
- *       shop?: { isOpen, reason } (queued only: staff can close the shop with cars still waiting),
+ *       shop?: { isOpen, reason } (queued only; a "full queue" closure counts as open here),
  *       booking: { plate, vehicleMake, vehicleModel, branchName, hasMessenger } }
  * 400 invalid id/token | 404 not found (or token does not match) | 500
  */
@@ -64,7 +71,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     };
 
     switch (booking.status) {
-      case 'queued':
+      case 'queued': {
+        // No shop_status row: nobody closed the shop, so don't say they did.
+        const closed = booking.is_open === false && booking.reason !== FULL_QUEUE;
         return NextResponse.json(
           {
             status: 'queued',
@@ -72,15 +81,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             inService: false,
             estimatedWaitMinutes: Math.max(booking.position - 1, 0) * booking.avg_service_minutes,
             queuedAt: booking.created_at,
-            // No shop_status row: nobody closed the shop, so don't say they did.
-            shop: {
-              isOpen: booking.is_open !== false,
-              reason: booking.is_open === false ? booking.reason : null,
-            },
+            shop: { isOpen: !closed, reason: closed ? booking.reason : null },
             ...details,
           },
           { headers }
         );
+      }
       case 'in_service':
         return NextResponse.json(
           { status: 'in_service', position: null, inService: true, estimatedWaitMinutes: 0, ...details },

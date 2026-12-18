@@ -263,7 +263,8 @@ in Messenger instead.
 **Result:** New bookings are blocked. Existing queue remains visible.
 Customers who open a link see your reason, and their link still works when
 you reopen. Customers already waiting see it on their queue page within about
-10 seconds, and keep their place.
+10 seconds, and keep their place. The exception is **Full queue / No available
+slots**: that only stops new bookings, so waiting customers see no change.
 
 ---
 
