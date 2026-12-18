@@ -86,7 +86,11 @@ export default function BranchPicker({ branchName, branchCode }: { branchName: s
           setError('');
           setCurrent(next);
           const problem = await switchBranch(next);
-          if (problem) setError(problem);
+          if (problem) {
+            // The session still works in the old branch: show that one.
+            setCurrent(branchCode);
+            setError(problem);
+          }
         }}
         className="-ml-1 rounded-lg border border-transparent bg-transparent py-0.5 pl-1 pr-7 font-display text-lg font-bold leading-tight text-ink hover:border-line-strong focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/20"
       >
