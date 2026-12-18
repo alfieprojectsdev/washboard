@@ -1,7 +1,7 @@
 # Platform admin and branches: design
 
-Status: proposal, 2026-12-18. Nothing here is built yet. Review the open
-questions at the end first; two of them change who gets the first account.
+Status: approved and built, 2026-12-18. Alfie's decisions on the open
+questions are at the end; the sections above are written to match them.
 
 ## What exists today
 
@@ -167,9 +167,10 @@ Rules, with what enforces each:
 | Nobody invites a platform admin through an invite link | `account_tokens.role` CHECK stays `receptionist`/`admin`; the invite route only accepts those two. |
 | No self role or access change | Unchanged. A platform admin's own row never appears in a branch's staff list anyway. |
 | Staff changes lock the branch row, then re-check the actor | Unchanged lock. The actor re-check becomes `role = 'platform_admin' OR (role = 'admin' AND branch_code = <session branch>)`. |
-| A branch keeps one active admin (`LAST_ADMIN`) | Unchanged for branch admins. **Platform admins are exempt**, so they can cut off a departing branch's only manager at once; the branch is then run by the platform admin until a new admin accepts an invite. (Open question 3.) |
+| A branch keeps one active admin (`LAST_ADMIN`) | Unchanged for branch admins. **Platform admins are exempt**, so they can cut off a departing branch's only manager at once; the branch is then run by the platform admin until a new admin accepts an invite. (Decision 4.) |
 | Branch codes are fixed once created | `bookings`, `users`, links, sessions and tokens reference `branch_code` without `ON UPDATE CASCADE`, and booking URLs contain it (`/book/MAIN/...`). The edit route doesn't accept a code. |
 | Branches are never deleted | No delete route. Deactivate instead; bookings and accounts stay. |
+| A reset link only resets an account that still belongs to the link's branch | `peekAccountToken` / `claimAccountToken` check `users.branch_code = account_tokens.branch_code`, and `make-admin --platform` deletes the account's unused reset links, so a link made before the conversion can't set a platform admin's password. |
 
 The Branches page itself doesn't use `LAST_ADMIN`; a new branch has no admin
 until its invite is used, and that's fine because its platform admin can run
@@ -224,7 +225,9 @@ Validation:
 
 A new branch's `shop_status` starts open, like `MAIN`. It can't take bookings
 until someone there makes a booking link, so open-by-default lets nobody in.
-(Open question 4.)
+(Decided: open. Closed by default would fail quietly: booking submit refuses
+a closed shop, so a new branch's first customers would all be turned away
+until someone found the toggle.)
 
 ## Pages
 
@@ -285,15 +288,22 @@ code path (login) is covered by the existing login tests plus new ones.
 2. **Alfie: Neon dry run.** Create a Neon branch of production and run
    `DATABASE_URL="<branch string>" npm run db:migrate` from `washboard-app`;
    `004_platform_admin.sql` should print `ran`. Run it a second time to see it
-   re-runs cleanly. Delete the Neon branch. (Steps in
+   re-runs cleanly. Then, still on the Neon branch, run the conversion from
+   step 4 (`make-admin.mjs --platform MAIN <username>`): it should print "is
+   now a platform admin". That proves production has no other CHECK on
+   `users.role` that 004 missed. Delete the Neon branch. (Steps in
    `PRODUCTION_READINESS.md`, "Changing the schema after launch".)
 3. Review per the repo's SOP, merge. The production build applies 004, then
    Vercel deploys.
-4. Create the first platform admin, either way from "Creating platform
-   admins". With the script:
+4. Create the first platform admin: convert Alfie's existing MAIN admin
+   account (it's a developer account, not the shop owner's), so there is
+   one account to disable at handover:
    ```bash
    DATABASE_URL="<pooled string>" node scripts/make-admin.mjs --platform MAIN <username>
    ```
+   Its open sessions carry on, now as platform admin working in MAIN. MAIN
+   then has no branch admin of its own until the shop owner accepts an admin
+   invite from the Branches page.
 5. Smoke-test as the platform admin: switch to MAIN and back; open Branches;
    create the second branch for real (codes can't be deleted, so don't make a
    `TEST` branch on production unless you're happy to leave it deactivated);
@@ -311,43 +321,34 @@ login queries. Running the down migration is optional.
 
 ## Tests (PGlite)
 
-New `src/__tests__/branches/` plus additions to the auth and staff suites:
+`src/__tests__/branches/platform-admin.test.ts` (17 tests) covers the
+constraints, login (any branch code, unknown code starts in MAIN, a
+same-named branch account wins), switching the working branch and who may,
+every branches route's 401/403, create/edit/duplicate/bad codes, the admin
+invite for a new branch through to signup, deactivation (sessions, login,
+booking links, link generation, invite links paused and resumed), branch
+admins not seeing or touching platform admins, the last-admin exemption,
+username separation on signup, and `make-admin --platform` (via
+`scripts/make-admin-core.mjs`, run on PGlite). The setup-code tests in
+`auth-routes.test.ts` and `production-hardening.test.ts` now expect a
+platform admin. `schema.test.ts` re-runs 004 with every other migration.
 
-- Migration: `schema.test.ts` already re-runs every file. Add: inserting a
-  platform admin with a branch code, or a branch user without one, violates
-  `branch_matches_role`; two platform admins can't share a username.
-- Login: platform admin logs in with any existing branch code and gets it as
-  working branch; with an unknown code starts in `MAIN`; a same-named branch
-  account wins for its branch; branch staff of an inactive branch get
-  `INVALID_CREDENTIALS`.
-- Sessions: deactivating a branch ends its staff's sessions but not a
-  platform admin's; `POST /api/session/branch` works for platform admins,
-  403 for admins and receptionists, 404 for an unknown branch.
-- Branches API: 401/403 for anonymous, receptionist and branch admin on every
-  route; create (with `shop_status` row), duplicate 409, bad code 400, edit,
-  deactivate and reactivate; admin invite for a new branch, then signup
-  through it lands in that branch as `admin`.
-- Guards: a branch admin's staff list doesn't include platform admins, and
-  PATCH / reset-link on a platform admin's id is 404; a platform admin in
-  their working branch can do everything a branch admin can; a platform
-  admin may remove a branch's last admin; a branch admin still can't
-  (`LAST_ADMIN`).
-- Inactive branch: link validate, booking submit and link generate refuse;
-  invite peek and claim refuse, and work again after reactivation.
-- Setup code creates a platform admin; invite signup refuses a username a
-  platform admin holds.
-- `make-admin.mjs --platform` is plain SQL; one test runs it against PGlite
-  the way `migrate.test.ts` runs the migration CLI, if that harness allows,
-  otherwise it's covered by a manual run in the smoke test.
+One finding from building it: for a branch admin acting on someone else,
+`LAST_ADMIN` can never fire, because the actor is themselves another active
+admin of the branch. The rule only ever stopped platform admins, which is
+exactly what the exemption lifts.
 
 ## Docs that change with it
 
 - `/privacy`: who can see customer details becomes "staff of the branch you
   booked at, and the business's platform admins". Account data is unchanged
   (a platform admin's account holds the same fields, with no branch).
-- `washboard-app/docs/carwash_owner_guide.md`: a "Running more than one
-  branch" section (Branches page, switching, inviting a branch's admin,
-  deactivating), and the setup-code paragraph updated for point 1 above.
+- `washboard-app/docs/carwash_owner_guide.md`: only the setup-code paragraph
+  (owners now get an admin invite). The "Running more than one branch"
+  section waits until the shop owner gets a platform admin account, since the
+  label and screenshots may change then. `scripts/capture-guide-screenshots.mjs`
+  still creates its owner with the setup code, which now makes a platform
+  admin, so regenerated screenshots would show the Branches tab.
 - `CLAUDE.md`: role list, admin and platform admin endpoints, the working
   branch rule ("the tenant comes from the session, which for platform admins
   is the working branch").
@@ -355,23 +356,23 @@ New `src/__tests__/branches/` plus additions to the auth and staff suites:
   only. There is no cross-branch owner view" tradeoff, and add the per-login
   working branch tradeoff.
 
-## Open questions for Alfie
+## Decisions (Alfie, 2026-12-18)
 
-1. **Who is the platform admin?** You (running Washboard for the car wash),
-   the car wash's owner, or both? Either works with this design. But a
-   platform admin sees every branch in the database, so if Washboard ever
-   serves a second, unrelated car wash business, both businesses would share
-   platform admins. That needs an organisations table above branches, which
-   this design leaves out.
-2. **Does the current MAIN admin become the platform admin?** With
-   `--platform` their account leaves MAIN's staff list, and MAIN has no branch
-   admin of its own until someone accepts an admin invite (the platform admin
-   covers it meanwhile). The alternative is a fresh platform admin account
-   via `OWNER_SETUP_CODE`, leaving MAIN's admin where they are.
-3. **Platform admins exempt from `LAST_ADMIN`?** Proposed yes, so a departing
-   manager can be cut off without waiting for their replacement to sign up.
-4. **New branches open or closed by default?** Proposed open, like `MAIN`.
-5. **What does the UI call the role?** The code uses `platform_admin`. The
-   owner guide and error messages already call branch admins "the shop
-   owner", so "Owner" would be confusing on screen. Proposed label: "Head
-   office". "Platform admin" is fine if only you will see it.
+1. **Who is the platform admin.** Alfie, while Washboard is in development.
+   At handover the car wash's owner gets their own platform admin account
+   and Alfie's is disabled, so Alfie sees the database only when support
+   needs it.
+2. **Other businesses.** A prospective user asked whether Washboard could
+   serve other businesses too. Plan: each unrelated business gets its own
+   Vercel project and Neon database. An organisations table above branches
+   is worth building only when separate deployments get tedious (around
+   three or four businesses). Generalising the booking form beyond cars
+   (plate, make, model) is separate work.
+3. **MAIN's admin.** MAIN's current admin account is Alfie's developer
+   account, so it is the one `--platform` converts. The shop owner joins
+   MAIN later through an admin invite.
+4. **Last admin.** Platform admins may remove a branch's only admin.
+   Removal is reversible (Restore access).
+5. **New branches** start open.
+6. **Label.** The screens say "platform admin" (`ROLE_LABELS` in
+   `src/lib/auth/roles.ts`); revisit when the owner gets the role.

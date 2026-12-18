@@ -69,7 +69,8 @@ export async function peekAccountToken(kind: TokenKind, token: unknown): Promise
      JOIN branches b ON b.branch_code = t.branch_code
      LEFT JOIN users u ON u.user_id = t.user_id
      WHERE t.token_hash = $1 AND t.kind = $2 AND t.used_at IS NULL AND t.expires_at > NOW()
-       AND (t.kind = 'invite' OR u.disabled_at IS NULL)`,
+       AND b.is_active IS NOT FALSE
+       AND (t.kind = 'invite' OR (u.disabled_at IS NULL AND u.branch_code = t.branch_code))`,
     [hashToken(token), kind]
   );
   const row = result.rows[0];
@@ -89,7 +90,9 @@ export async function peekAccountToken(kind: TokenKind, token: unknown): Promise
 /**
  * Mark a token used and return what it grants. Call inside BEGIN ... COMMIT
  * on `client`; a rollback un-uses it. Returns null if it is unknown,
- * expired, already used, or (for resets) its account has been removed.
+ * expired, already used, its branch is deactivated, or (for resets) its
+ * account has been removed or no longer belongs to that branch (e.g. it was
+ * made a platform admin).
  */
 export async function claimAccountToken(
   client: PoolClient,
@@ -100,8 +103,10 @@ export async function claimAccountToken(
   const result = await client.query(
     `UPDATE account_tokens t SET used_at = NOW()
      WHERE t.token_hash = $1 AND t.kind = $2 AND t.used_at IS NULL AND t.expires_at > NOW()
+       AND EXISTS (SELECT 1 FROM branches b WHERE b.branch_code = t.branch_code AND b.is_active IS NOT FALSE)
        AND (t.kind = 'invite' OR EXISTS (
-         SELECT 1 FROM users u WHERE u.user_id = t.user_id AND u.disabled_at IS NULL))
+         SELECT 1 FROM users u
+         WHERE u.user_id = t.user_id AND u.disabled_at IS NULL AND u.branch_code = t.branch_code))
      RETURNING t.id, t.branch_code, t.role, t.user_id`,
     [hashToken(token), kind]
   );

@@ -118,12 +118,12 @@ describe('owner setup signup', () => {
     expect(created.rows).toHaveLength(0);
   });
 
-  it('creates an admin account with the right code and logs it in', async () => {
+  it('creates a platform admin with the right code and logs it in', async () => {
     const response = await signup(
       json('http://localhost/api/auth/signup', { ...body, setup_code: process.env.OWNER_SETUP_CODE })
     );
     expect(response.status).toBe(201);
-    expect((await response.json()).user.role).toBe('admin');
+    expect((await response.json()).user.role).toBe('platform_admin');
     expect(response.headers.get('set-cookie')).toContain(SESSION_COOKIE_NAME);
   });
 });

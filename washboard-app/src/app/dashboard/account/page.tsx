@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import ChangePasswordForm from '@/components/ChangePasswordForm';
 import { requirePageUser } from '@/lib/auth/page-session';
+import { isPlatformAdmin, roleLabel } from '@/lib/auth/roles';
 
 /** Your own account: who you are signed in as, and changing your password. */
 export default async function AccountPage() {
@@ -22,10 +23,10 @@ export default async function AccountPage() {
             <dd className="text-gray-900">{user.name}</dd>
             <dt className="text-gray-600">Username</dt>
             <dd className="text-gray-900">@{user.username}</dd>
-            <dt className="text-gray-600">Branch</dt>
+            <dt className="text-gray-600">{isPlatformAdmin(user) ? 'Working branch' : 'Branch'}</dt>
             <dd className="text-gray-900">{user.branchCode}</dd>
             <dt className="text-gray-600">Role</dt>
-            <dd className="text-gray-900">{user.role}</dd>
+            <dd className="text-gray-900">{roleLabel(user.role)}</dd>
           </dl>
         </section>
         <ChangePasswordForm />

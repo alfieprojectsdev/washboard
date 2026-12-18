@@ -200,13 +200,21 @@ no deployed code uses it.
 - Whoever holds an unused invite link can join the branch until it expires
   (7 days) or is revoked. The link is shown once and only its hash is
   stored, so a leak has to come from the chat it was sent through.
-- While `OWNER_SETUP_CODE` is set, anyone who knows it can create an admin
-  account (limited to 3 tries per hour per IP). Set it only for the minute it
-  takes to create the owner.
+- While `OWNER_SETUP_CODE` is set, anyone who knows it can create a platform
+  admin account, which sees every branch (limited to 3 tries per hour per
+  IP). Set it only for the minute it takes to create the account.
 - Removed accounts are disabled, not deleted, so their name stays on old
   bookings. Usernames of removed accounts can't be reused in that branch.
-- Admins manage their own branch only. There is no cross-branch owner view;
-  a second branch needs its own admin.
+- Branch admins manage their own branch only. Platform admins see and manage
+  every branch in the database (`docs/PLATFORM_ADMIN.md`); a second,
+  unrelated business should get its own Vercel project and Neon database
+  rather than share them.
+- A platform admin's working branch is stored on their session, so switching
+  it in one tab switches every tab of that login. The other tabs reload
+  themselves (a `storage` event), and stale writes fail safe because every
+  route acts on the session's branch.
+- Branches can be deactivated, not deleted, and their codes never change:
+  booking URLs and every table refer to the code.
 - Preview deployments don't migrate (they share the production database), so
   a preview of a branch that adds a migration runs against the old schema
   until it is merged.

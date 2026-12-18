@@ -111,7 +111,7 @@ export default function MagicLinksClient({ user, branch }: MagicLinksClientProps
 
   return (
     <div className="min-h-screen bg-canvas">
-      <StaffHeader branchName={branch.branchName} userName={user.name} role={user.role} current="links" />
+      <StaffHeader branchName={branch.branchName} branchCode={branch.branchCode} userName={user.name} role={user.role} current="links" />
 
       {/* Main Content */}
       <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6">

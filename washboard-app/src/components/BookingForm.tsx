@@ -7,7 +7,7 @@ import { primaryButton } from '@/components/customer/CustomerShell';
 /** Why a submit didn't create a booking, for the page to pick the right screen. */
 export type SubmitProblem =
   | { kind: 'closed'; reason: string | null }
-  | { kind: 'link'; code: 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED' };
+  | { kind: 'link'; code: 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED' | 'BRANCH_INACTIVE' };
 
 interface BookingFormProps {
   branchCode: string;
@@ -21,7 +21,7 @@ interface BookingFormProps {
   onProblem?: (problem: SubmitProblem) => void;
 }
 
-const LINK_CODES = ['NOT_FOUND', 'EXPIRED', 'ALREADY_USED'] as const;
+const LINK_CODES = ['NOT_FOUND', 'EXPIRED', 'ALREADY_USED', 'BRANCH_INACTIVE'] as const;
 
 const input =
   'w-full rounded-xl border bg-white px-3.5 text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/20';

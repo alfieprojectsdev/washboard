@@ -8,6 +8,8 @@ re-run (`IF NOT EXISTS`, `DROP ... IF EXISTS`, `ON CONFLICT DO NOTHING`).
 |------|--------------|
 | `001_initial_schema.sql` | Tables from the November 2025 launch. Re-running it on the production database changes nothing. |
 | `002_feedback_and_queue_integrity.sql` | `feedback` table; unique index so a magic link can create at most one booking. |
+| `003_staff_accounts.sql` | Invite and reset tokens (`account_tokens`); `users.disabled_at`, `users.last_login_at`. |
+| `004_platform_admin.sql` | `platform_admin` role: `users.branch_code` nullable for that role only, unique platform admin usernames. Down file in `down/`. |
 
 ## Apply
 

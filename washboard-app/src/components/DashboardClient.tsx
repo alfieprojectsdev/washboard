@@ -225,7 +225,7 @@ export default function DashboardClient({ user, branch }: DashboardClientProps) 
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <StaffHeader branchName={branch.branchName} userName={user.name} role={user.role} current="queue" />
+      <StaffHeader branchName={branch.branchName} branchCode={branch.branchCode} userName={user.name} role={user.role} current="queue" />
 
       {offline && (
         <div role="status" className="border-b border-warn-line bg-warn-bg">

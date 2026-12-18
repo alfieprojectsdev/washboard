@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
 import { getCurrentUser, ensureBranchAccess } from '@/lib/auth/session';
 import { getAppBaseUrl } from '@/lib/app-url';
 import { generateMagicLink } from '@/lib/magic-links/utils';
@@ -114,6 +115,15 @@ export async function POST(request: NextRequest) {
           error: 'Cannot access data from different branch',
           code: 'INVALID_BRANCH',
         },
+        { status: 403 }
+      );
+    }
+
+    // A platform admin can open a deactivated branch, but its links wouldn't work.
+    const branch = await db.query('SELECT is_active FROM branches WHERE branch_code = $1', [normalizedBranchCode]);
+    if (branch.rows[0]?.is_active === false) {
+      return NextResponse.json(
+        { error: "This branch is deactivated, so its booking links wouldn't work", code: 'BRANCH_INACTIVE' },
         { status: 403 }
       );
     }

@@ -51,7 +51,7 @@ function Field(props: {
 /**
  * Account creation. Three cases:
  *  - /signup#invite=<token>: joining from an invite link an admin sent
- *  - /signup while OWNER_SETUP_CODE is set: the owner creating the first admin
+ *  - /signup while OWNER_SETUP_CODE is set: creating a platform admin (all branches)
  *  - otherwise: signup is closed; ask the owner for a link
  */
 export default function SignupForm({ setupOpen }: { setupOpen: boolean }) {
@@ -59,7 +59,7 @@ export default function SignupForm({ setupOpen }: { setupOpen: boolean }) {
   const isClient = useIsClient();
   const inviteToken = useHashParam('invite');
   const [invite, setInvite] = useState<InviteInfo | null>(null);
-  const [form, setForm] = useState({ setupCode: '', branchCode: 'MAIN', username: '', name: '', email: '', password: '', confirm: '' });
+  const [form, setForm] = useState({ setupCode: '', username: '', name: '', email: '', password: '', confirm: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -91,7 +91,6 @@ export default function SignupForm({ setupOpen }: { setupOpen: boolean }) {
       ? { invite_token: inviteToken, username: form.username, name: form.name, email: form.email || undefined, password: form.password }
       : {
           setup_code: form.setupCode,
-          branch_code: form.branchCode,
           username: form.username,
           name: form.name,
           email: form.email || undefined,
@@ -155,10 +154,10 @@ export default function SignupForm({ setupOpen }: { setupOpen: boolean }) {
     );
   }
 
-  const title = inviteToken ? `Join ${invite?.branchName ?? 'Washboard'}` : 'Set up the owner account';
+  const title = inviteToken ? `Join ${invite?.branchName ?? 'Washboard'}` : 'Set up a platform admin account';
   const subtitle = inviteToken
     ? `You've been invited as ${invite?.role === 'admin' ? 'an admin' : 'a receptionist'}. Choose a username and password.`
-    : 'This creates the shop admin account. Afterwards, invite staff from the Staff page.';
+    : 'This creates an account that manages every branch. Afterwards, invite each branch\'s admin from the Branches page.';
 
   return shell(
     title,
@@ -173,7 +172,6 @@ export default function SignupForm({ setupOpen }: { setupOpen: boolean }) {
         {!inviteToken && (
           <>
             <Field id="setupCode" label="Owner setup code" value={form.setupCode} onChange={set('setupCode')} autoComplete="off" />
-            <Field id="branchCode" label="Branch code" value={form.branchCode} onChange={set('branchCode')} />
           </>
         )}
         <Field id="username" label="Username" value={form.username} onChange={set('username')} placeholder="3-50 letters, numbers, _ or -" autoComplete="username" />

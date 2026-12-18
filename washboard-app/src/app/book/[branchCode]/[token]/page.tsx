@@ -10,7 +10,7 @@ import CustomerShell, {
   secondaryButton,
 } from '@/components/customer/CustomerShell';
 
-type LinkError = 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED';
+type LinkError = 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED' | 'BRANCH_INACTIVE';
 
 interface LinkInfo {
   branchName: string;
@@ -238,6 +238,10 @@ export default function BookingPage() {
       EXPIRED: {
         title: 'This link has expired',
         body: 'Links last 24 hours. Ask at the counter for a new one.',
+      },
+      BRANCH_INACTIVE: {
+        title: "This branch isn't taking bookings",
+        body: 'Online booking is switched off here for now. Please ask at the counter.',
       },
       NOT_FOUND: {
         title: "This link doesn't work",

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useReloadOnBranchSwitch } from '@/components/BranchPicker';
 
 interface StaffMember {
   userId: number;
@@ -81,6 +82,8 @@ export default function StaffClient({ branchName, userName }: { branchName: stri
   const [role, setRole] = useState<'receptionist' | 'admin'>('receptionist');
   const [newInvite, setNewInvite] = useState<NewInvite | null>(null);
   const [resetLink, setResetLink] = useState<ResetLink | null>(null);
+  // A platform admin switching branch in another tab: show the new branch.
+  useReloadOnBranchSwitch(true);
 
   useEffect(() => {
     let cancelled = false;

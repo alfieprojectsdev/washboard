@@ -46,20 +46,23 @@ Screenshots are from a local run on 2026-09-29 with made-up people.
 
 | Who | Does what | Auth |
 |-----|-----------|------|
+| Platform admin | Everything an owner does, in whichever branch they pick, plus creates, edits and deactivates branches and invites each branch's admin | Same login, with `role = 'platform_admin'` and no branch of their own; any branch code works |
 | Owner (admin) | Everything a receptionist does, plus invites staff, sends password reset links, changes roles, removes access | Same as receptionist, with `role = 'admin'` |
 | Receptionist | Logs in, generates a single-use booking link + QR code, manages the queue, opens/closes the shop, changes their own password | Username + password + branch code; DB-backed session cookie |
 | Customer | Opens the link, submits plate/make/model, sees position and estimated wait (polled every 10 s) | The link itself: 128-character random token, valid 24 h, works once |
 | Anyone | "Feedback" button on every page | None (rate-limited, honeypot) |
 
-Accounts are invite-only. The first owner account is created at `/signup` with
-the code in `OWNER_SETUP_CODE`; after that, set the variable back to empty and
-invite everyone else from the Staff page. Invite and reset tokens are stored
+Accounts are invite-only. A platform admin account is created at `/signup` with
+the code in `OWNER_SETUP_CODE` (or with `scripts/make-admin.mjs --platform`);
+after that, set the variable back to empty. Branch admins are invited from the
+Branches page, and everyone else from each branch's Staff page. Invite and reset tokens are stored
 as SHA-256 hashes and carried in the URL fragment, so they don't reach server
 logs or analytics.
 
 Each branch (`branch_code`) is a tenant. The branch comes from the logged-in
-receptionist's session, never from request input, and every queue query
-filters on it.
+user's session, never from request input, and every queue query filters on
+it. For a platform admin it is the working branch they picked, stored on the
+session row (`docs/PLATFORM_ADMIN.md`).
 
 ## Stack
 
@@ -90,7 +93,7 @@ invite a receptionist from Dashboard → Staff.
 |----------|----------|---------|
 | `DATABASE_URL` | yes | Postgres connection string (Neon pooled URL in production) |
 | `NEXT_PUBLIC_APP_URL` | yes in production | Canonical URL used in magic links and QR codes |
-| `OWNER_SETUP_CODE` | only to create the first owner | `/signup` with this code creates an admin account; delete it afterwards |
+| `OWNER_SETUP_CODE` | only to create a platform admin | `/signup` with this code creates a platform admin account; delete it afterwards |
 | `FEEDBACK_WEBHOOK_URL` | no | Discord webhook that gets a message per feedback submission |
 | `NEXT_PUBLIC_GOATCOUNTER_CODE` | no | GoatCounter site code |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | no | Contact address shown on `/privacy` |
@@ -130,7 +133,7 @@ washboard-app/
   src/app/book/         customer pages (booking form, live queue status)
   src/app/dashboard/    receptionist pages; staff/ (admins) and account/ (own password)
   src/lib/auth/         sessions, rate limiting, invite and reset tokens
-  scripts/              migrate.mjs, make-admin.mjs (recovery when no admin can log in)
+  scripts/              migrate.mjs, make-admin.mjs (recovery when no admin can log in; `--platform` makes a platform admin)
   src/lib/migrations/   numbered SQL migrations (applied by scripts/migrate.mjs)
   src/__tests__/        Vitest suites
 ```

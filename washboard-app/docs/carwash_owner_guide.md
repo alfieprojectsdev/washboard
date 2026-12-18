@@ -102,9 +102,8 @@ There is no public sign-up page. Nobody can make an account without you.
 
 Your own account is an **admin** account. If you had an account before
 September 2026, your developer switches it to admin for you; if you had none,
-your developer gives you a setup code to create it at `/signup`.
-
-![Setting up the owner account with the setup code](images/guide/02-owner-setup.png)
+your developer sends you an admin invite link, which works like the staff
+invites below.
 
 
 Everyone else joins from an **invite link** that you create on the Staff page
