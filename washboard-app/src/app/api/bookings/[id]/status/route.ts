@@ -17,6 +17,7 @@ import db from '@/lib/db';
  * timed out.
  *
  * 200 { status, position, inService, estimatedWaitMinutes?, completed?, cancelled?,
+ *       shop?: { isOpen, reason } (queued only: staff can close the shop with cars still waiting),
  *       booking: { plate, vehicleMake, vehicleModel, branchName, hasMessenger } }
  * 400 invalid id/token | 404 not found (or token does not match) | 500
  */
@@ -36,10 +37,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const result = await db.query(
       `SELECT b.status, b.position, b.created_at, b.plate, b.vehicle_make, b.vehicle_model,
               b.customer_messenger IS NOT NULL AS has_messenger,
-              br.avg_service_minutes, br.branch_name
+              br.avg_service_minutes, br.branch_name, ss.is_open, ss.reason
        FROM bookings b
        JOIN branches br ON b.branch_code = br.branch_code
        JOIN customer_magic_links ml ON ml.id = b.magic_link_id
+       LEFT JOIN shop_status ss ON ss.branch_code = b.branch_code
        WHERE b.id = $1 AND ml.token = $2`,
       [bookingId, token]
     );
@@ -70,6 +72,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             inService: false,
             estimatedWaitMinutes: Math.max(booking.position - 1, 0) * booking.avg_service_minutes,
             queuedAt: booking.created_at,
+            // No shop_status row: nobody closed the shop, so don't say they did.
+            shop: {
+              isOpen: booking.is_open !== false,
+              reason: booking.is_open === false ? booking.reason : null,
+            },
             ...details,
           },
           { headers }

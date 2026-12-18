@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import BookingForm, { type SubmitProblem } from '@/components/BookingForm';
+import BookingForm, { type BookingDraft, type SubmitProblem } from '@/components/BookingForm';
 import CustomerShell, {
   aboutMinutes,
   plural,
@@ -30,8 +30,8 @@ type View =
 /** Automatic retries when the server can't be reached, 10 s apart. */
 const MAX_ATTEMPTS = 5;
 const RETRY_SECONDS = 10;
-/** How often a closed-shop page checks whether the shop has reopened. */
-const CLOSED_RECHECK_MS = 60_000;
+/** How often the page checks whether the shop has closed or reopened. */
+const SHOP_RECHECK_MS = 60_000;
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const dayTimeFmt = new Intl.DateTimeFormat(undefined, {
@@ -49,14 +49,22 @@ export default function BookingPage() {
   const [view, setView] = useState<View>({ name: 'loading' });
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [countdown, setCountdown] = useState(RETRY_SECONDS);
+  const [draft, setDraft] = useState<Partial<BookingDraft>>({});
   const attemptRef = useRef(0);
+  const latestCheckRef = useRef(0);
 
   /**
    * Ask the server about the link. A network error or 5xx means the queue
    * couldn't be reached, which is not the same as a bad link: the customer is
    * told their link is fine and the page retries by itself.
+   *
+   * `formOpen` is the minute-by-minute check behind an open form. It may only
+   * update the shop and queue: a blip must not take the form away, and a link
+   * that reads as used is usually this customer's own submit going through
+   * (submitting reports a dead link anyway).
    */
-  const check = useCallback(async () => {
+  const check = useCallback(async ({ formOpen = false } = {}) => {
+    const thisCheck = ++latestCheckRef.current;
     let response: Response;
     try {
       response = await fetch('/api/magic-links/validate', {
@@ -68,6 +76,10 @@ export default function BookingPage() {
     } catch {
       response = new Response(null, { status: 599 });
     }
+
+    // A newer check has started, so this answer may be out of date.
+    if (thisCheck !== latestCheckRef.current) return;
+    if (formOpen && !response.ok) return;
 
     if (response.status === 400) {
       setView({ name: 'invalid', error: 'NOT_FOUND' });
@@ -85,11 +97,14 @@ export default function BookingPage() {
       ({ data } = await response.json());
     } catch {
       // A 200 that isn't our JSON (captive portal, proxy page): treat as offline.
+      if (formOpen) return;
       attemptRef.current += 1;
       setCountdown(RETRY_SECONDS);
       setView({ name: 'offline', attempt: attemptRef.current });
       return;
     }
+    if (thisCheck !== latestCheckRef.current) return;
+    if (formOpen && !data?.valid) return;
     attemptRef.current = 0;
     setCheckedAt(new Date());
     if (!data?.valid) {
@@ -130,18 +145,21 @@ export default function BookingPage() {
     if (offlineAttempt && offlineAttempt < MAX_ATTEMPTS && countdown === 0) check();
   }, [countdown, offlineAttempt, check]);
 
-  // Closed: look again every minute, and when the tab comes back into view.
-  const isClosed = view.name === 'ready' && !view.info.shop.isOpen;
+  // Has the shop closed or reopened? Look every minute, and when the tab comes
+  // back into view.
+  const isReady = view.name === 'ready';
+  const formOpen = view.name === 'ready' && view.info.shop.isOpen;
   useEffect(() => {
-    if (!isClosed) return;
-    const timer = setInterval(check, CLOSED_RECHECK_MS);
-    const onVisible = () => document.visibilityState === 'visible' && check();
+    if (!isReady) return;
+    const recheck = () => check({ formOpen });
+    const timer = setInterval(recheck, SHOP_RECHECK_MS);
+    const onVisible = () => document.visibilityState === 'visible' && recheck();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [isClosed, check]);
+  }, [isReady, formOpen, check]);
 
   const handleSuccess = (bookingId: number, position: number) => {
     // The token rides in the fragment: the status page needs it to poll, and
@@ -329,6 +347,8 @@ export default function BookingPage() {
         branchCode={branchCode}
         token={token}
         initialData={{ customerName: info.customerName, customerMessenger: info.customerMessenger }}
+        draft={draft}
+        onDraftChange={(change) => setDraft((prev) => ({ ...prev, ...change }))}
         onSuccess={handleSuccess}
         onProblem={handleProblem}
       />

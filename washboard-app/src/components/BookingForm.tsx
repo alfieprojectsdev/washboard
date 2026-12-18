@@ -9,6 +9,17 @@ export type SubmitProblem =
   | { kind: 'closed'; reason: string | null }
   | { kind: 'link'; code: 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_USED' | 'BRANCH_INACTIVE' };
 
+/** What the customer has typed. */
+export interface BookingDraft {
+  plate: string;
+  vehicleMake: string;
+  vehicleModel: string;
+  customerName: string;
+  customerMessenger: string;
+  preferredTime: string;
+  notes: string;
+}
+
 interface BookingFormProps {
   branchCode: string;
   token: string;
@@ -16,6 +27,12 @@ interface BookingFormProps {
     customerName?: string;
     customerMessenger?: string;
   };
+  /**
+   * Fields typed so far. The page holds them, because it swaps the form out
+   * while the shop is closed and they must still be there when it reopens.
+   */
+  draft: Partial<BookingDraft>;
+  onDraftChange: (change: Partial<BookingDraft>) => void;
   onSuccess: (bookingId: number, position: number) => void;
   /** The shop closed or the link stopped working between page load and submit. */
   onProblem?: (problem: SubmitProblem) => void;
@@ -26,8 +43,15 @@ const LINK_CODES = ['NOT_FOUND', 'EXPIRED', 'ALREADY_USED', 'BRANCH_INACTIVE'] a
 const input =
   'w-full rounded-xl border bg-white px-3.5 text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/20';
 
-export default function BookingForm({ token, initialData, onSuccess, onProblem }: BookingFormProps) {
-  const [formData, setFormData] = useState({
+export default function BookingForm({
+  token,
+  initialData,
+  draft,
+  onDraftChange,
+  onSuccess,
+  onProblem,
+}: BookingFormProps) {
+  const formData: BookingDraft = {
     plate: '',
     vehicleMake: '',
     vehicleModel: '',
@@ -35,7 +59,8 @@ export default function BookingForm({ token, initialData, onSuccess, onProblem }
     customerMessenger: initialData?.customerMessenger || '',
     preferredTime: '',
     notes: '',
-  });
+    ...draft,
+  };
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -108,8 +133,8 @@ export default function BookingForm({ token, initialData, onSuccess, onProblem }
     setSubmitError(data.error || 'Something went wrong. Please try again.');
   };
 
-  const handleChange = (field: keyof typeof formData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const handleChange = (field: keyof BookingDraft, value: string) => {
+    onDraftChange({ [field]: value });
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
   };
 

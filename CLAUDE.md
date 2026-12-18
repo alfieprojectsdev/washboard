@@ -13,7 +13,7 @@ Washboard is a car wash queue management system built with Next.js 16, PostgreSQ
   `/dashboard/branches` and works in one branch at a time). A platform admin
   is created at `/signup` with `OWNER_SETUP_CODE` or by
   `scripts/make-admin.mjs --platform`. Design: `docs/PLATFORM_ADMIN.md`
-- 234 tests, run against PGlite (real Postgres in WASM)
+- 236 tests, run against PGlite (real Postgres in WASM)
 - Audit findings, deploy runbook and tradeoffs: `docs/PRODUCTION_READINESS.md`
 
 ## Common Commands
