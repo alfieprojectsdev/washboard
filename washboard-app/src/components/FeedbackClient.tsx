@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import StaffHeader from '@/components/StaffHeader';
 
 type Kind = 'problem' | 'idea' | 'other';
@@ -75,6 +75,10 @@ export default function FeedbackClient({
   const [week, setWeek] = useState(0);
   const [error, setError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
+  // The filter on screen now, so a slow "Older" answer for a filter the
+  // admin has since left is dropped instead of appended.
+  const current = useRef(filter);
+  current.current = filter;
 
   useEffect(() => {
     let cancelled = false;
@@ -98,9 +102,10 @@ export default function FeedbackClient({
     if (!items?.length) return;
     setLoadingMore(true);
     try {
-      const data = await load(filter, items[items.length - 1].id);
-      if (data) {
-        setItems([...items, ...data.items]);
+      const asked = filter;
+      const data = await load(asked, items[items.length - 1].id);
+      if (data && current.current === asked) {
+        setItems((shown) => [...(shown ?? []), ...data.items]);
         setMore(data.more);
       }
     } catch (err) {
