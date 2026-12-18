@@ -7,8 +7,9 @@
  * gets a phone notification. The webhook is best-effort: a Discord outage
  * never loses feedback or fails the request.
  *
- * Rows are deleted after FEEDBACK_DAYS (purged as new feedback arrives). The
- * owner reads them with the local viewer, `npm run feedback`
+ * Rows are deleted after FEEDBACK_DAYS (purged as new feedback arrives).
+ * Platform admins read them at /dashboard/feedback; anyone with database
+ * access can also use the local viewer, `npm run feedback`
  * (scripts/feedback-dashboard.mjs), which is never deployed.
  */
 

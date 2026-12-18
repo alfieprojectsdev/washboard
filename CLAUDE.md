@@ -13,7 +13,7 @@ Washboard is a car wash queue management system built with Next.js 16, PostgreSQ
   `/dashboard/branches` and works in one branch at a time). A platform admin
   is created at `/signup` with `OWNER_SETUP_CODE` or by
   `scripts/make-admin.mjs --platform`. Design: `docs/PLATFORM_ADMIN.md`
-- 231 tests, run against PGlite (real Postgres in WASM)
+- 234 tests, run against PGlite (real Postgres in WASM)
 - Audit findings, deploy runbook and tradeoffs: `docs/PRODUCTION_READINESS.md`
 
 ## Common Commands
@@ -59,7 +59,8 @@ DATABASE_URL=... npm run db:migrate
 # List applied/pending without changing anything
 DATABASE_URL=... npm run db:migrate -- --status
 
-# Read-only feedback viewer on http://127.0.0.1:3200 (local only, never deployed)
+# Read-only feedback viewer on http://127.0.0.1:3200 (local only, never deployed;
+# platform admins can also read feedback in the app at /dashboard/feedback)
 DATABASE_URL=... npm run feedback
 
 # Rebuild the onboarding videos (local DB only, WIPES it; needs ffmpeg and a local
@@ -172,6 +173,7 @@ customer_magic_links ← bookings (queue)
 **Platform admin endpoints** (`requirePlatformAdmin()`, 403 for everyone else):
 - `GET /api/branches`, `POST /api/branches`, `PATCH /api/branches/:code`
 - `POST /api/branches/:code/invites` (admin invite for any branch), `POST /api/session/branch`
+- `GET /api/feedback/list` (read-only, every branch; page `/dashboard/feedback`)
 
 **Standard Response Format:**
 ```typescript

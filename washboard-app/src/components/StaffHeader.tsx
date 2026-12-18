@@ -5,7 +5,7 @@ import { DropIcon } from '@/components/customer/CustomerShell';
 import BranchPicker from '@/components/BranchPicker';
 import { isBranchAdmin, isPlatformAdmin, roleLabel } from '@/lib/auth/roles';
 
-type Section = 'queue' | 'links' | 'staff' | 'branches' | 'account';
+type Section = 'queue' | 'links' | 'staff' | 'branches' | 'feedback' | 'account';
 
 /**
  * Top bar for the staff pages: branch, who is logged in, and the sections.
@@ -35,7 +35,12 @@ export default function StaffHeader({
     { key: 'queue', href: '/dashboard', label: 'Queue' },
     { key: 'links', href: '/dashboard/magic-links', label: 'Booking links' },
     ...(isBranchAdmin({ role }) ? [{ key: 'staff' as const, href: '/dashboard/staff', label: 'Staff' }] : []),
-    ...(isPlatformAdmin({ role }) ? [{ key: 'branches' as const, href: '/dashboard/branches', label: 'Branches' }] : []),
+    ...(isPlatformAdmin({ role })
+      ? [
+          { key: 'branches' as const, href: '/dashboard/branches', label: 'Branches' },
+          { key: 'feedback' as const, href: '/dashboard/feedback', label: 'Feedback' },
+        ]
+      : []),
     { key: 'account', href: '/dashboard/account', label: 'Account' },
   ];
 
